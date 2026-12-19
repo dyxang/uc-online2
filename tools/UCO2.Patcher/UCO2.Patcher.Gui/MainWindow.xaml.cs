@@ -21,7 +21,7 @@ public partial class MainWindow : Window
     private bool loadingSteamMatches;
     private bool busy;
     private bool advancedExpandedForBackendNotice;
-    private string normalStatus = "Choose a game folder to begin";
+    private string normalStatus = "先选择一个游戏文件夹";
     private CancellationTokenSource? appIdLookupCancellation;
     private GameScanResult? scan;
     private PatchPlan? plan;
@@ -32,7 +32,7 @@ public partial class MainWindow : Window
         this.initialGameDirectory = initialGameDirectory;
         this.refreshFixAfterUpdate = refreshFixAfterUpdate;
         artifacts = new ArtifactLocator(FindArtifactRoot());
-        VersionText.Text = $"Version {artifacts.CurrentVersion}  |  {(IsAdministrator() ? "Administrator" : "Standard user")}";
+        VersionText.Text = $"版本 {artifacts.CurrentVersion}  |  {(IsAdministrator() ? "管理员" : "标准用户")}";
         Loaded += MainWindow_Loaded;
     }
 
@@ -45,7 +45,7 @@ public partial class MainWindow : Window
 
     private async Task ScanGameAsync(string directory)
     {
-        SetBusy(true, "Scanning game files...");
+        SetBusy(true, "正在扫描游戏文件...");
         try
         {
             scan = await scanner.ScanAsync(directory);
@@ -53,15 +53,15 @@ public partial class MainWindow : Window
             SelectedTitle.Text = folderName;
             SelectedPath.Text = scan.GameDirectory;
             FolderPathBox.Text = scan.GameDirectory;
-            FolderHintText.Text = "Scan complete";
+            FolderHintText.Text = "扫描完成";
             EngineValue.Text = scan.EngineLabel;
             ExecutableValue.Text = scan.ExecutablePath;
             SteamApiValue.Text = scan.SteamApiPaths.Count > 1
-                ? $"{scan.SteamApiPath}  (+{scan.SteamApiPaths.Count - 1} more — all replaced)"
+                ? $"{scan.SteamApiPath}  （另有 {scan.SteamApiPaths.Count - 1} 个，全部替换）"
                 : scan.SteamApiPath;
             ConfigValue.Text = scan.ConfigDirectory;
             ServicesValue.Text = scan.BackendLabel;
-            SteamStubValue.Text = scan.SteamStub.ToString();
+            SteamStubValue.Text = scan.SteamStubLabel;
             WarningList.ItemsSource = scan.Warnings;
 
             loadingSteamMatches = true;
@@ -73,8 +73,8 @@ public partial class MainWindow : Window
             await RefreshBackupsAsync();
             RefreshPlan(selectChangesTab: false);
             ApplyButton.IsEnabled = true;
-            Log($"Scanned {scan.GameDirectory}: {scan.EngineLabel}, {scan.BackendLabel}.");
-            SetNormalStatus("Preflight complete");
+            Log($"已扫描 {scan.GameDirectory}：{scan.EngineLabel}，{scan.BackendLabel}。");
+            SetNormalStatus("预检完成");
 
             UpdateBackendPrompts();
             IReadOnlyList<MissingBackendSettings> missingBackends = GetMissingBackendSettings();
@@ -82,8 +82,8 @@ public partial class MainWindow : Window
             {
                 ExpandAdvancedForBackendNotice();
                 string names = string.Join(", ", missingBackends.Select(item => item.Backend));
-                SetNormalStatus($"{names} detected - fill the required plugin fields or turn those plugins off.");
-                Log($"Required backend settings are missing for {names}. Fill them under Advanced settings or disable those plugins.");
+                SetNormalStatus($"检测到 {names}，请填写所需插件字段，或关闭这些插件。");
+                Log($"缺少 {names} 的必需后端设置。请在高级设置中填写，或关闭这些插件。");
             }
 
             if (scan.Backends.HasFlag(BackendKind.Coherence))
@@ -92,9 +92,9 @@ public partial class MainWindow : Window
             if (refreshFixAfterUpdate)
             {
                 refreshFixAfterUpdate = false;
-                if (NativeDialog.Confirm(this, "Update installed fix",
-                        "The patcher was updated and its bundled DLLs may be newer. Back up and refresh this installed fix now?"))
-                    await ApplyPlanAsync("Update installed fix");
+                if (NativeDialog.Confirm(this, "更新已安装的修复",
+                        "补丁工具已更新，其自带的 DLL 可能更新。现在备份并刷新这份已安装的修复吗？"))
+                    await ApplyPlanAsync("更新已安装的修复");
             }
         }
         catch (Exception ex)
@@ -105,14 +105,14 @@ public partial class MainWindow : Window
             if (scan is null)
             {
                 ApplyButton.IsEnabled = false;
-                ShowError("Game scan failed", ex);
+                ShowError("游戏扫描失败", ex);
             }
             else
             {
                 ApplyButton.IsEnabled = true;
-                string warning = $"Preflight needs attention: {ex.Message}";
+                string warning = $"预检需要处理：{ex.Message}";
                 WarningList.ItemsSource = scan.Warnings.Append(warning).ToArray();
-                Log($"PREFLIGHT WARNING: {ex.Message}");
+                Log($"预检警告：{ex.Message}");
                 SetNormalStatus(warning);
             }
         }
@@ -141,7 +141,7 @@ public partial class MainWindow : Window
     {
         string existingAppId = OriginalAppIdBox.Text.Trim();
         string term = SteamStoreSearchService.BuildSearchTerm(gameDirectory);
-        SteamSearchStatus.Text = $"Searching Steam for '{term}'...";
+        SteamSearchStatus.Text = $"正在 Steam 上搜索“{term}”...";
         try
         {
             IReadOnlyList<SteamSearchResult> results = await steamStore.SearchAsync(gameDirectory);
@@ -167,20 +167,20 @@ public partial class MainWindow : Window
                 if (!uint.TryParse(existingAppId, out _))
                     SetOriginalAppId(match.AppId);
                 SelectedTitle.Text = match.Name;
-                SteamSearchStatus.Text = $"{results.Count} match(es) found; verify the selected AppId";
-                Log($"Steam Store matched '{term}' to {match.Name} ({match.AppId}).");
+                SteamSearchStatus.Text = $"找到 {results.Count} 个匹配项，请核对选中的 AppId";
+                Log($"Steam 商店将“{term}”匹配为 {match.Name}（{match.AppId}）。");
             }
             else
             {
-                SteamSearchStatus.Text = "No Steam match found; enter the AppId manually";
-                Log($"Steam Store returned no matches for '{term}'.");
+                SteamSearchStatus.Text = "未找到 Steam 匹配项，请手动输入 AppId";
+                Log($"Steam 商店未返回“{term}”的匹配项。");
             }
         }
         catch (Exception ex)
         {
             SteamMatchBox.ItemsSource = null;
-            SteamSearchStatus.Text = "Steam search unavailable; enter the AppId manually";
-            Log($"Steam search failed: {ex.Message}");
+            SteamSearchStatus.Text = "Steam 搜索不可用，请手动输入 AppId";
+            Log($"Steam 搜索失败：{ex.Message}");
         }
         finally
         {
@@ -269,9 +269,9 @@ public partial class MainWindow : Window
     private PatchOptions ReadOptions()
     {
         if (!uint.TryParse(AppIdBox.Text.Trim(), out uint appId) || appId == 0)
-            throw new InvalidOperationException("Steam AppId must be a positive number.");
+            throw new InvalidOperationException("Steam AppId 必须是正整数。");
         if (!uint.TryParse(OriginalAppIdBox.Text.Trim(), out uint originalAppId) || originalAppId == 0)
-            throw new InvalidOperationException("Enter the game's real Steam AppId.");
+            throw new InvalidOperationException("请输入游戏真实的 Steam AppId。");
 
         var options = new PatchOptions
         {
@@ -338,7 +338,7 @@ public partial class MainWindow : Window
         int stale = statuses.Count(status => !status.Current);
         UpdateFixButton.IsEnabled = stale > 0;
         PackageButton.IsEnabled = statuses.Any(status => status.Exists);
-        SetNormalStatus(stale == 0 ? "Installed fix is current" : $"{stale} installed file(s) need an update");
+        SetNormalStatus(stale == 0 ? "已安装的修复是最新的" : $"有 {stale} 个已安装文件需要更新");
         if (selectChangesTab) MainTabs.SelectedIndex = 0; // Changes is the first details tab now
     }
 
@@ -373,7 +373,7 @@ public partial class MainWindow : Window
             catch (Exception ex)
             {
                 plan = null;
-                Log($"Could not refresh the patch plan after changing a plugin: {ex.Message}");
+                Log($"更改插件后无法刷新补丁计划：{ex.Message}");
             }
         }
 
@@ -447,9 +447,9 @@ public partial class MainWindow : Window
         advancedExpandedForBackendNotice = true;
         string details = string.Join(Environment.NewLine, missing.Select(item =>
             $"- {item.Backend}: {string.Join(", ", item.Fields)}"));
-        NativeDialog.Warn(this, "Plugin settings required",
-            "The selected plugins need these fields before they can be installed:\n\n" + details +
-            "\n\nFill the fields under Advanced settings, or turn off any plugin you do not want.");
+        NativeDialog.Warn(this, "需要填写插件设置",
+            "所选插件需要先填写以下字段才能安装：\n\n" + details +
+            "\n\n请在高级设置中填写这些字段，或关闭不需要的插件。");
         return false;
     }
 
@@ -483,8 +483,8 @@ public partial class MainWindow : Window
         if (available.Count == 0) return;
 
         string names = string.Join(", ", available);
-        if (!NativeDialog.Confirm(this, "Use saved backend settings",
-                $"Saved settings are available for {names}.\n\nUse them to fill the blank fields for this game? Existing values will not be changed."))
+        if (!NativeDialog.Confirm(this, "使用已保存的后端设置",
+                $"已保存 {names} 的设置。\n\n要用它们填写此游戏的空字段吗？已有值不会改变。"))
             return;
 
         if (offerPhoton)
@@ -504,7 +504,7 @@ public partial class MainWindow : Window
         }
         if (offerPlayFab) FillBlank(PlayFabTitleBox, profiles.PlayFab!.TitleId);
         UpdateBackendPrompts();
-        Log($"Loaded saved encrypted backend settings for {names}; existing fields were preserved.");
+        Log($"已加载保存的 {names} 加密后端设置，现有字段保持不变。");
     }
 
     private static bool NeedsSavedValue(string current, string saved) =>
@@ -525,7 +525,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            ShowError("Cannot build patch plan", ex);
+            ShowError("无法生成补丁计划", ex);
             return;
         }
         if (plan is null) return;
@@ -539,34 +539,34 @@ public partial class MainWindow : Window
         {
             var progress = new Progress<string>(message => { StatusText.Text = message; Log(message); });
             BackupManifest manifest = await backups.ApplyAsync(plan, progress);
-            Log($"Patch complete. Snapshot {manifest.Id} contains {manifest.Entries.Count} operation(s).");
+            Log($"补丁完成。快照 {manifest.Id} 包含 {manifest.Entries.Count} 个操作。");
             string? profileWarning = null;
             try
             {
                 IReadOnlyList<string> savedProfiles = backendProfiles.SaveFrom(plan.Options);
                 if (savedProfiles.Count > 0)
-                    Log($"Saved encrypted backend settings for {string.Join(", ", savedProfiles)} after the verified patch.");
+                    Log($"验证补丁后已保存 {string.Join("、", savedProfiles)} 的加密后端设置。");
             }
             catch (Exception ex)
             {
                 profileWarning = ex.Message;
-                Log($"Backend settings were not saved: {ex.Message}");
+                Log($"后端设置未保存：{ex.Message}");
             }
             await RefreshBackupsAsync();
             RefreshPlan(selectChangesTab: false);
-            SetNormalStatus("Patch completed and verified");
+            SetNormalStatus("补丁已完成并通过验证");
             string completion = profileWarning is null
-                ? "The fix was backed up, installed, and verified."
-                : $"The fix was backed up, installed, and verified.\n\nSaved backend settings could not be updated: {profileWarning}";
-            if (profileWarning is null) NativeDialog.Info(this, "Fix installed", completion);
-            else NativeDialog.Warn(this, "Fix installed", completion);
+                ? "修复已备份、安装并验证。"
+                : $"修复已备份、安装并验证。\n\n已保存的后端设置无法更新：{profileWarning}";
+            if (profileWarning is null) NativeDialog.Info(this, "修复已安装", completion);
+            else NativeDialog.Warn(this, "修复已安装", completion);
         }
         catch (Exception ex)
         {
-            ShowError("Patch failed", ex);
+            ShowError("补丁失败", ex);
             if (ContainsUnauthorized(ex) && !IsAdministrator())
             {
-                if (NativeDialog.Confirm(this, "Administrator access required", "This game folder requires administrator access. Restart the patcher elevated?"))
+                if (NativeDialog.Confirm(this, "需要管理员权限", "此游戏文件夹需要管理员权限。要以管理员身份重新启动补丁工具吗？"))
                     RestartElevated();
             }
         }
@@ -582,8 +582,8 @@ public partial class MainWindow : Window
         PackageButton.IsEnabled = PackageButton.IsEnabled || snapshots.Any(snapshot => snapshot.Status == "Complete");
     }
 
-    private async void Apply_Click(object sender, RoutedEventArgs e) => await ApplyPlanAsync("Back up and patch");
-    private async void UpdateFix_Click(object sender, RoutedEventArgs e) => await ApplyPlanAsync("Update installed fix");
+    private async void Apply_Click(object sender, RoutedEventArgs e) => await ApplyPlanAsync("备份并打补丁");
+    private async void UpdateFix_Click(object sender, RoutedEventArgs e) => await ApplyPlanAsync("更新已安装的修复");
 
     private void Preview_Click(object sender, RoutedEventArgs e)
     {
@@ -603,38 +603,38 @@ public partial class MainWindow : Window
                 RevealDetails(0);
             }
         }
-        catch (Exception ex) { ShowError("Cannot build patch plan", ex); }
+        catch (Exception ex) { ShowError("无法生成补丁计划", ex); }
     }
 
     private async void Restore_Click(object sender, RoutedEventArgs e)
     {
         if (BackupGrid.SelectedItem is not BackupSnapshot snapshot) return;
-        if (!NativeDialog.Confirm(this, "Restore backup", $"Restore snapshot {snapshot.Id}? Current files at those paths will be replaced.", warning: true)) return;
-        SetBusy(true, "Restoring backup...");
+        if (!NativeDialog.Confirm(this, "还原备份", $"要还原快照 {snapshot.Id} 吗？这些路径下的当前文件将被替换。", warning: true)) return;
+        SetBusy(true, "正在还原备份...");
         try
         {
             await backups.RestoreAsync(snapshot.ManifestPath, new Progress<string>(message => { StatusText.Text = message; Log(message); }));
             await RefreshBackupsAsync();
             RefreshPlan(selectChangesTab: false);
-            NativeDialog.Info(this, "Backup restored", "Backup restored and verified.");
+            NativeDialog.Info(this, "备份已还原", "备份已还原并验证。");
         }
-        catch (Exception ex) { ShowError("Restore failed", ex); }
+        catch (Exception ex) { ShowError("还原失败", ex); }
         finally { SetBusy(false); }
     }
 
     private async void PackageFix_Click(object sender, RoutedEventArgs e)
     {
         if (plan is null) return;
-        if (!NativeDialog.Confirm(this, "Package current fix", "The package contains the deployed union-crax.ini, including any backend credentials in it. Create a shareable ZIP in the game root?", warning: true)) return;
-        SetBusy(true, "Packaging current fix...");
+        if (!NativeDialog.Confirm(this, "打包当前修复", "压缩包包含已部署的 union-crax.ini，其中可能含有后端凭据。要在游戏根目录生成可分享的 ZIP 吗？", warning: true)) return;
+        SetBusy(true, "正在打包当前修复...");
         try
         {
             FixPackageResult result = await packager.CreateAsync(plan, new Progress<string>(message => { StatusText.Text = message; Log(message); }));
-            Log($"Created {result.ArchivePath} with {result.FileCount} file(s).");
-            NativeDialog.Info(this, "Fix package ready", $"Created {Path.GetFileName(result.ArchivePath)} in the game root.");
+            Log($"已创建 {result.ArchivePath}，包含 {result.FileCount} 个文件。");
+            NativeDialog.Info(this, "修复压缩包已生成", $"已在游戏根目录创建 {Path.GetFileName(result.ArchivePath)}。");
             Process.Start(new ProcessStartInfo { FileName = "explorer.exe", Arguments = $"/select,\"{result.ArchivePath}\"", UseShellExecute = true });
         }
-        catch (Exception ex) { ShowError("Fix packaging failed", ex); }
+        catch (Exception ex) { ShowError("修复打包失败", ex); }
         finally { SetBusy(false); }
     }
 
@@ -643,7 +643,7 @@ public partial class MainWindow : Window
 
     private async Task CheckForUpdatesAsync(bool interactive)
     {
-        SetBusy(true, "Checking GitHub releases...");
+        SetBusy(true, "正在检查 GitHub 发布版本...");
         try
         {
             using var updates = new UpdateService();
@@ -652,21 +652,21 @@ public partial class MainWindow : Window
             {
                 if (interactive)
                 {
-                    NativeDialog.Info(this, "UCOnline2 updates",
+                    NativeDialog.Info(this, "UCOnline2 更新",
                         artifacts.CurrentVersion == "development"
-                            ? $"Development build. Latest regular release: {release.TagName}"
-                            : $"You already have {artifacts.CurrentVersion}.");
+                            ? $"开发版本。最新正式版：{release.TagName}"
+                            : $"当前已是最新版本 {artifacts.CurrentVersion}。");
                 }
                 else
                 {
-                    Log($"Startup update check complete. Latest regular release: {release.TagName}.");
+                    Log($"启动时更新检查完成。最新正式版：{release.TagName}。");
                 }
                 return;
             }
-            if (release.ReleaseArchive is null) throw new InvalidOperationException("The latest release has no release ZIP.");
-            if (!NativeDialog.Confirm(this, "UCOnline2 update available", $"Download and install {release.TagName}? The selected game can be refreshed with the new DLLs after restart.")) return;
+            if (release.ReleaseArchive is null) throw new InvalidOperationException("最新版本没有提供发布 ZIP。");
+            if (!NativeDialog.Confirm(this, "UCOnline2 有可用更新", $"要下载并安装 {release.TagName} 吗？重启后可以用新的 DLL 刷新当前所选游戏。")) return;
             string archive = await updates.DownloadAsync(release.ReleaseArchive, new Progress<double>(value => Progress.Value = value));
-            string executable = Environment.ProcessPath ?? throw new InvalidOperationException("Executable path unavailable.");
+            string executable = Environment.ProcessPath ?? throw new InvalidOperationException("无法获取可执行文件路径。");
             Process.Start(SelfUpdateService.CreateUpdaterStartInfo(
                 archive,
                 executable,
@@ -679,9 +679,9 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             if (interactive)
-                ShowError("Update failed", ex);
+                ShowError("更新失败", ex);
             else
-                Log($"Startup update check failed: {ex.Message}");
+                Log($"启动时更新检查失败：{ex.Message}");
         }
         finally { SetBusy(false); }
     }
@@ -698,7 +698,7 @@ public partial class MainWindow : Window
 
     private async void BrowseFolder_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFolderDialog { Title = "Choose the game folder", Multiselect = false };
+        var dialog = new OpenFolderDialog { Title = "选择游戏文件夹", Multiselect = false };
         if (dialog.ShowDialog(this) == true)
             await ScanGameAsync(dialog.FolderName);
     }
@@ -708,13 +708,13 @@ public partial class MainWindow : Window
         if (loadingSteamMatches || SteamMatchBox.SelectedItem is not SteamSearchResult match) return;
         SetOriginalAppId(match.AppId);
         SelectedTitle.Text = match.Name;
-        SteamSearchStatus.Text = $"Selected {match.Name} ({match.AppId})";
+        SteamSearchStatus.Text = $"已选择 {match.Name}（{match.AppId}）";
         try
         {
             RefreshPlan(selectChangesTab: false);
             RefreshNormalStatus();
         }
-        catch (Exception ex) { ShowError("Cannot update AppId", ex); }
+        catch (Exception ex) { ShowError("无法更新 AppId", ex); }
     }
 
     private async void OriginalAppIdBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
@@ -731,21 +731,21 @@ public partial class MainWindow : Window
         string raw = OriginalAppIdBox.Text.Trim();
         if (!uint.TryParse(raw, out uint appId) || appId == 0)
         {
-            SteamSearchStatus.Text = raw.Length == 0 ? "Enter the game's Steam AppId" : "AppId must be a positive number";
-            if (scan is not null) SetNormalStatus("Enter the game's real Steam AppId.");
+            SteamSearchStatus.Text = raw.Length == 0 ? "请输入游戏的 Steam AppId" : "AppId 必须是正整数";
+            if (scan is not null) SetNormalStatus("请输入游戏真实的 Steam AppId。");
             return;
         }
 
         try
         {
             await Task.Delay(500, cancellationToken);
-            SteamSearchStatus.Text = $"Looking up AppId {appId}...";
-            StatusText.Text = $"Looking up Steam AppId {appId}...";
+            SteamSearchStatus.Text = $"正在查询 AppId {appId}...";
+            StatusText.Text = $"正在查询 Steam AppId {appId}...";
             SteamSearchResult? match = await steamStore.LookupAppAsync(appId, cancellationToken);
             if (match is null)
             {
-                SteamSearchStatus.Text = $"Steam did not recognize AppId {appId}";
-                SetNormalStatus($"Steam did not recognize AppId {appId}.");
+                SteamSearchStatus.Text = $"Steam 无法识别 AppId {appId}";
+                SetNormalStatus($"Steam 无法识别 AppId {appId}。");
                 return;
             }
 
@@ -753,17 +753,17 @@ public partial class MainWindow : Window
             SteamMatchBox.ItemsSource = new[] { match };
             SteamMatchBox.SelectedItem = match;
             SelectedTitle.Text = match.Name;
-            SteamSearchStatus.Text = $"Found {match.Name} ({match.AppId})";
-            Log($"Manual AppId lookup found {match.Name} ({match.AppId}).");
+            SteamSearchStatus.Text = $"已找到 {match.Name}（{match.AppId}）";
+            Log($"手动查询 AppId 找到 {match.Name}（{match.AppId}）。");
             if (scan is not null) RefreshPlan(selectChangesTab: false);
             RefreshNormalStatus();
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            SteamSearchStatus.Text = $"Could not look up AppId {appId}";
-            SetNormalStatus($"Could not look up AppId {appId}.");
-            Log($"Manual AppId lookup failed: {ex.Message}");
+            SteamSearchStatus.Text = $"无法查询 AppId {appId}";
+            SetNormalStatus($"无法查询 AppId {appId}。");
+            Log($"手动查询 AppId 失败：{ex.Message}");
         }
         finally
         {
@@ -782,7 +782,7 @@ public partial class MainWindow : Window
 
     private void RestartElevated()
     {
-        string executable = Environment.ProcessPath ?? throw new InvalidOperationException("Executable path unavailable.");
+        string executable = Environment.ProcessPath ?? throw new InvalidOperationException("无法获取可执行文件路径。");
         var start = new ProcessStartInfo { FileName = executable, UseShellExecute = true, Verb = "runas" };
         if (scan is not null) start.Arguments = $"--game \"{scan.GameDirectory}\"";
         try { Process.Start(start); Application.Current.Shutdown(); }
@@ -811,22 +811,22 @@ public partial class MainWindow : Window
     {
         if (scan is null)
         {
-            SetNormalStatus("Choose a game folder to begin");
+            SetNormalStatus("先选择一个游戏文件夹");
             return;
         }
         if (!uint.TryParse(OriginalAppIdBox.Text.Trim(), out uint appId) || appId == 0)
         {
-            SetNormalStatus("Enter the game's real Steam AppId.");
+            SetNormalStatus("请输入游戏真实的 Steam AppId。");
             return;
         }
         IReadOnlyList<MissingBackendSettings> missing = GetMissingBackendSettings();
         if (missing.Count > 0)
         {
             string names = string.Join(", ", missing.Select(item => item.Backend));
-            SetNormalStatus($"{names} selected - fill the required fields or turn those plugins off.");
+            SetNormalStatus($"已选择 {names}，请填写必需字段或关闭这些插件。");
             return;
         }
-        SetNormalStatus("Ready to review and apply");
+        SetNormalStatus("可以预览并应用");
     }
 
     private void Log(string message)
@@ -837,7 +837,7 @@ public partial class MainWindow : Window
 
     private void ShowError(string title, Exception exception)
     {
-        Log($"ERROR: {exception.Message}");
+        Log($"错误：{exception.Message}");
         StatusText.Text = exception.Message;
         NativeDialog.Error(this, title, exception.Message);
     }
@@ -848,18 +848,18 @@ public partial class MainWindow : Window
     // game is scanned we just offer to launch that tool.
     private void OfferCoherenceSchemaUpload()
     {
-        if (!NativeDialog.Confirm(this, "coherence game detected",
-                "coherence multiplayer needs the game's network schema uploaded to your own coherence project.\n\n" +
-                "Open the schema upload tool now? It walks you through extracting the schema and uploading it " +
-                "(needs the Unity Editor plus your coherence project ID and token)."))
+        if (!NativeDialog.Confirm(this, "检测到 coherence 游戏",
+                "coherence 联机需要把游戏的网络 schema 上传到你自己的 coherence 项目。\n\n" +
+                "现在打开 schema 上传工具吗？它会引导你提取并上传 schema " +
+                "(需要 Unity 编辑器以及你的 coherence 项目 ID 和令牌)。"))
             return;
 
         string? tool = artifacts.FindCoherenceSchemaTool();
         if (tool is null)
         {
-            NativeDialog.Warn(this, "Schema tool not found",
-                "The coherence schema tool (tools\\coherence_schema) isn't in this build. " +
-                "Use the full release package, which bundles it.");
+            NativeDialog.Warn(this, "未找到 schema 工具",
+                "此构建中没有 coherence schema 工具（tools\\coherence_schema）。" +
+                "请使用包含该工具的完整发布包。");
             return;
         }
         try
@@ -870,9 +870,9 @@ public partial class MainWindow : Window
                 WorkingDirectory = Path.GetDirectoryName(tool)!,
                 UseShellExecute = true
             });
-            Log("Launched the coherence schema upload tool.");
+            Log("已启动 coherence schema 上传工具。");
         }
-        catch (Exception ex) { ShowError("Could not launch the schema tool", ex); }
+        catch (Exception ex) { ShowError("无法启动 schema 工具", ex); }
     }
 
     private static bool ContainsUnauthorized(Exception exception)

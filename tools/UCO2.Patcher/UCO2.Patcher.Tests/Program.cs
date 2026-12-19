@@ -323,7 +323,7 @@ internal static class Program
         };
 
         PatchPlan incomplete = planner.Create(FakeGame(gameRoot), options);
-        True(incomplete.Warnings.Any(warning => warning.Contains("TitleId is empty", StringComparison.Ordinal)), "Empty PlayFab TitleId warning");
+        True(incomplete.Warnings.Any(warning => warning.Contains("TitleId 为空", StringComparison.Ordinal)), "Empty PlayFab TitleId warning");
         True(!incomplete.Operations.Any(operation => operation.Description.Contains("playfab_universal", StringComparison.Ordinal)), "Empty PlayFab TitleId skips plugin");
 
         options.PlayFabTitleId = "ABCDE";
@@ -350,13 +350,13 @@ internal static class Program
         var bare = new PatchOptions { OriginalAppId = 123, InstallOverlayProxy = false, InstallEos = true };
         PatchPlan bareplan = planner.Create(FakeGame(gameRoot), bare);
         True(bareplan.Operations.Any(operation => operation.Description.Contains("EOS_custom", StringComparison.Ordinal)), "No-cred EOS installs the plugin (baked default)");
-        True(!bareplan.Warnings.Any(warning => warning.Contains("incomplete", StringComparison.Ordinal)), "No-cred EOS raises no incomplete warning");
+        True(!bareplan.Warnings.Any(warning => warning.Contains("不完整", StringComparison.Ordinal)), "No-cred EOS raises no incomplete warning");
 
         // A PARTIAL own-app block -> plugin still installs, but warns it will be ignored.
         var partial = new PatchOptions { OriginalAppId = 123, InstallOverlayProxy = false, InstallEos = true, EosProductId = "p" };
         PatchPlan partialPlan = planner.Create(FakeGame(gameRoot), partial);
         True(partialPlan.Operations.Any(operation => operation.Description.Contains("EOS_custom", StringComparison.Ordinal)), "Partial EOS still installs the plugin");
-        True(partialPlan.Warnings.Any(warning => warning.Contains("incomplete", StringComparison.Ordinal)), "Partial EOS warns it will use the default");
+        True(partialPlan.Warnings.Any(warning => warning.Contains("不完整", StringComparison.Ordinal)), "Partial EOS warns it will use the default");
 
         // KeepGameApp anon-logs into the game's own Epic app, so the plugin must be
         // installed WITHOUT redirect credentials and without a warning. (regression
@@ -364,7 +364,7 @@ internal static class Program
         var keep = new PatchOptions { OriginalAppId = 123, InstallOverlayProxy = false, InstallEos = true, EosKeepGameApp = true };
         PatchPlan kept = planner.Create(FakeGame(gameRoot), keep);
         True(kept.Operations.Any(operation => operation.Description.Contains("EOS_custom", StringComparison.Ordinal)), "KeepGameApp installs EOS_custom without credentials");
-        True(!kept.Warnings.Any(warning => warning.Contains("credentials are incomplete", StringComparison.Ordinal)), "KeepGameApp raises no credentials warning");
+        True(!kept.Warnings.Any(warning => warning.Contains("不完整", StringComparison.Ordinal)), "KeepGameApp raises no credentials warning");
 
         // Full redirect credentials -> plugin planned.
         var full = new PatchOptions

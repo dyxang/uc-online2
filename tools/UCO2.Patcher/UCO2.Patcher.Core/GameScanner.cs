@@ -16,11 +16,11 @@ public sealed class GameScanner
     public GameScanResult Scan(string gameDirectory, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(gameDirectory))
-            throw new ArgumentException("Choose a game folder first.", nameof(gameDirectory));
+            throw new ArgumentException("请先选择游戏文件夹。", nameof(gameDirectory));
 
         string root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(gameDirectory));
         if (!Directory.Exists(root))
-            throw new DirectoryNotFoundException($"Game folder not found: {root}");
+            throw new DirectoryNotFoundException($"找不到游戏文件夹：{root}");
 
         string? unityData = FindUnityData(root, cancellationToken);
         string? unrealExe = FindUnrealExecutable(root, cancellationToken);
@@ -33,7 +33,7 @@ public sealed class GameScanner
         if (engine == EngineKind.Unknown && (x64Apis.Length > 0 || x86Apis.Length > 0))
             engine = EngineKind.Generic;
         if (engine == EngineKind.Unknown)
-            throw new InvalidOperationException("Could not identify Unity, Unreal, or a Steam API installation in this folder.");
+            throw new InvalidOperationException("在此文件夹中无法识别 Unity、Unreal 或 Steam API 安装。");
 
         GameArchitecture architecture = x64Apis.Length > 0
             ? GameArchitecture.X64
@@ -66,7 +66,7 @@ public sealed class GameScanner
         }
 
         if (steamApi is null || executable is null)
-            throw new InvalidOperationException("The running executable or Steam API location could not be identified.");
+            throw new InvalidOperationException("无法确定运行的可执行文件或 Steam API 的位置。");
 
         string configDirectory = engine switch
         {
@@ -80,15 +80,15 @@ public sealed class GameScanner
         var warnings = new List<string>();
 
         if (File.Exists(Path.Combine(root, "steamclient64.ini")))
-            warnings.Add("A ColdClientLoader/GBE configuration was found. Launch the game executable directly so it uses the real Steam client.");
+            warnings.Add("检测到 ColdClientLoader/GBE 配置。请直接启动游戏可执行文件，以便使用真正的 Steam 客户端。");
         if (architecture == GameArchitecture.X86)
-            warnings.Add("This is a 32-bit game. The x86 Steam API build will be installed and x64-only plugins will be skipped.");
+            warnings.Add("这是 32 位游戏。将安装 x86 Steam API 构建，并跳过仅支持 x64 的插件。");
         if (stub == SteamStubStatus.Detected)
-            warnings.Add("SteamStub DRM detected. GetStubbedLol will try to unpack it at runtime; if the game still shows \"Application load error\", unpack the exe with Steamless (https://github.com/atom0s/Steamless) and re-scan.");
+            warnings.Add("检测到 SteamStub DRM。GetStubbedLol 会尝试在运行时解包；如果游戏仍显示“Application load error”，请用 Steamless（https://github.com/atom0s/Steamless）解包 exe 后重新扫描。");
         if (stub == SteamStubStatus.UnrecognizedBindSection)
-            warnings.Add("SteamStub DRM detected with an unrecognized .bind variant, so runtime patching stays disabled. Unpack the exe with Steamless (https://github.com/atom0s/Steamless), then re-scan.");
+            warnings.Add("检测到 SteamStub DRM，但 .bind 变体无法识别，因此运行时修补保持禁用。请用 Steamless（https://github.com/atom0s/Steamless）解包 exe，然后重新扫描。");
         if (competing.Length > 0)
-            warnings.Add($"{competing.Length} competing loader file(s) will be backed up before removal when quarantine is enabled.");
+            warnings.Add($"启用隔离后，{competing.Length} 个冲突加载器文件会在移除前先备份。");
 
         // Replace EVERY steam_api64.dll copy, not just the primary: a Unity game
         // that ships one in the root and one under Data/Plugins/x86_64 loads the

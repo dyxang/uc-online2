@@ -8,7 +8,7 @@ public static partial class CoherenceKeyPatcher
     public static byte[] CreatePatchedCopy(string file, string newKey)
     {
         if (!RuntimeKeyRegex().IsMatch(newKey))
-            throw new InvalidOperationException("The coherence runtime key must be exactly 32 hexadecimal characters.");
+            throw new InvalidOperationException("coherence 运行时密钥必须是 32 个十六进制字符。");
 
         byte[] bytes = File.ReadAllBytes(file);
         string text = Encoding.Latin1.GetString(bytes);
@@ -31,7 +31,7 @@ public static partial class CoherenceKeyPatcher
             }
         }
 
-        throw new InvalidOperationException("The coherence runtime key could not be located safely in globalgamemanagers.assets.");
+        throw new InvalidOperationException("无法在 globalgamemanagers.assets 中安全定位 coherence 运行时密钥。");
     }
 
     [GeneratedRegex("\\b[0-9a-fA-F]{40}\\b")]

@@ -82,7 +82,7 @@ public sealed class UpdateService : IDisposable
             string expected = asset.Digest[7..];
             string actual = SafeFileSystem.Sha256(destination);
             if (!actual.Equals(expected, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException("The downloaded update failed SHA-256 verification.");
+                throw new InvalidDataException("下载的更新未通过 SHA-256 校验。");
         }
         return destination;
     }
@@ -114,9 +114,9 @@ public static class SelfUpdateService
         string expectedVersion)
     {
         string currentExecutable = Environment.ProcessPath
-            ?? throw new InvalidOperationException("The current executable path is unavailable.");
+            ?? throw new InvalidOperationException("无法获取当前可执行文件路径。");
         string executableDirectory = Path.GetDirectoryName(Path.GetFullPath(executablePath))
-            ?? throw new InvalidOperationException("The executable directory is unavailable.");
+            ?? throw new InvalidOperationException("无法获取可执行文件所在目录。");
         string updaterDirectory = Path.Combine(Path.GetTempPath(), "UCOnline2", "updater", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(updaterDirectory);
         string updaterExecutable = Path.Combine(updaterDirectory, "UCO2.Patcher.Updater.exe");
@@ -197,7 +197,7 @@ public static class SelfUpdateService
             string packageRoot = FindPackageRoot(staging, executableName);
             string[] sources = SafeFileSystem.EnumerateFiles(packageRoot).ToArray();
             if (sources.Length == 0)
-                throw new InvalidDataException("The update package is empty.");
+                throw new InvalidDataException("更新包为空。");
 
             foreach (string source in sources)
             {
@@ -209,7 +209,7 @@ public static class SelfUpdateService
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
                 await RetryOnLockAsync(() => File.Copy(source, target, overwrite: true));
                 if (!SafeFileSystem.Sha256(source).Equals(SafeFileSystem.Sha256(target), StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException($"Update verification failed for {relative}.");
+                    throw new InvalidDataException($"更新校验失败：{relative}。");
             }
 
             // The version is baked into the exe (ProductVersion), read straight off
@@ -232,20 +232,20 @@ public static class SelfUpdateService
             if (installedVersion.Length > 0
                 && !installedVersion.Equals(expectedVersion, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException(
-                    $"The update installed exe version '{installedVersion}', expected '{expectedVersion}'.");
+                    $"更新后的 exe 版本为“{installedVersion}”，预期为“{expectedVersion}”。");
 
             foreach (string required in new[] { Path.Combine("x64", "steam_api64.dll"), Path.Combine("x86", "steam_api.dll") })
             {
                 if (!File.Exists(Path.Combine(artifactDirectory, required)))
-                    throw new InvalidDataException($"The updated artifact {required} is missing.");
+                    throw new InvalidDataException($"缺少更新后的文件 {required}。");
             }
             string pluginDirectory = Path.Combine(artifactDirectory, "plugins");
             if (!Directory.Exists(pluginDirectory) || !Directory.EnumerateFiles(pluginDirectory, "*.dll").Any())
-                throw new InvalidDataException("The updated plugin DLLs are missing.");
+                throw new InvalidDataException("缺少更新后的插件 DLL。");
 
             string installedExecutable = Path.Combine(executableDirectory, executableName);
             if (!File.Exists(installedExecutable))
-                throw new InvalidDataException($"The updated executable {executableName} is missing.");
+                throw new InvalidDataException($"缺少更新后的可执行文件 {executableName}。");
             return installedExecutable;
         }
         finally
@@ -267,8 +267,8 @@ public static class SelfUpdateService
         return candidates.Length switch
         {
             1 => candidates[0],
-            0 => throw new InvalidDataException("The update archive does not contain a complete UCOnline2 release package."),
-            _ => throw new InvalidDataException("The update archive contains more than one UCOnline2 release package.")
+            0 => throw new InvalidDataException("更新压缩包中没有完整的 UCOnline2 发布包。"),
+            _ => throw new InvalidDataException("更新压缩包中包含多个 UCOnline2 发布包。")
         };
     }
 

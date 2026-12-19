@@ -20,7 +20,7 @@ public static class BackendSettingsValidator
             }
             else if (string.IsNullOrWhiteSpace(options.PhotonRealtimeAppId) && string.IsNullOrWhiteSpace(options.PhotonFusionAppId))
             {
-                fields.Add("Realtime or Fusion AppId");
+                fields.Add("Realtime 或 Fusion AppId");
             }
             if (game.Backends.HasFlag(BackendKind.PhotonVoice) && string.IsNullOrWhiteSpace(options.PhotonVoiceAppId))
                 fields.Add("Voice AppId");

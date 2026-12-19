@@ -16,13 +16,13 @@ public partial class App : Application
             try
             {
                 if (e.Args.Length < 8)
-                    throw new InvalidOperationException("The updater was started without the required release paths.");
+                    throw new InvalidOperationException("更新程序启动时缺少必需的发布路径。");
                 await SelfUpdateService.ApplyAsync(
                     e.Args[1], e.Args[2], e.Args[3], e.Args[4], int.Parse(e.Args[5]), e.Args[6], e.Args[7]);
             }
             catch (Exception ex)
             {
-                NativeDialog.Error(null, "UCOnline2 update failed", ex.Message);
+                NativeDialog.Error(null, "UCOnline2 更新失败", ex.Message);
             }
             Shutdown();
             return;

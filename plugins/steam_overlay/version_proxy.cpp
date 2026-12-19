@@ -415,8 +415,8 @@ BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID)
         if (ReadIniBool("VersionProxy", "RequireSteam", true) && !SteamRunning())
         {
             MessageBoxA(nullptr,
-                "Steam isn't running.\n\n"
-                "Start Steam and sign in, then launch the game again.",
+                "Steam 未在运行。\n\n"
+                "请先启动 Steam 并登录，然后再次启动游戏。",
                 "UCOnline2", MB_OK | MB_ICONWARNING | MB_TOPMOST | MB_SETFOREGROUND);
             TerminateProcess(GetCurrentProcess(), 0);
             return FALSE;

@@ -84,7 +84,7 @@ public sealed class BackupService
                 PatchOperation operation = plan.Operations[index];
                 string target = Path.GetFullPath(operation.TargetPath);
                 if (!SafeFileSystem.IsInside(plan.Game.GameDirectory, target))
-                    throw new InvalidOperationException($"Refusing to modify a path outside the selected game: {target}");
+                    throw new InvalidOperationException($"拒绝修改所选游戏之外的路径：{target}");
 
                 bool existed = File.Exists(target);
                 string? backupRelative = null;
@@ -96,7 +96,7 @@ public sealed class BackupService
                     File.Copy(target, backupPath, overwrite: false);
                     originalHash = SafeFileSystem.Sha256(backupPath);
                     if (!SafeFileSystem.Sha256(target).Equals(originalHash, StringComparison.OrdinalIgnoreCase))
-                        throw new IOException($"Backup verification failed for {target}");
+                        throw new IOException($"备份校验失败：{target}");
                 }
 
                 var entry = new BackupEntry
@@ -122,7 +122,7 @@ public sealed class BackupService
 
             manifest.Status = "Complete";
             SaveManifest(manifestPath, manifest);
-            progress?.Report($"Backup saved: {snapshotRoot}");
+            progress?.Report($"备份已保存：{snapshotRoot}");
             return manifest;
         }
         catch (Exception ex)
@@ -138,10 +138,10 @@ public sealed class BackupService
             catch (Exception rollbackError)
             {
                 manifest.Status = "RollbackFailed";
-                manifest.Error = $"{ex.Message} | Rollback failed: {rollbackError.Message}";
+                manifest.Error = $"{ex.Message} | 回滚失败：{rollbackError.Message}";
             }
             SaveManifest(manifestPath, manifest);
-            throw new InvalidOperationException($"Patching failed and status is {manifest.Status}: {manifest.Error}", ex);
+            throw new InvalidOperationException($"打补丁失败，状态为{BackupStatuses.Label(manifest.Status)}：{manifest.Error}", ex);
         }
     }
 
@@ -161,17 +161,17 @@ public sealed class BackupService
             {
                 case PatchOperationKind.ReplaceFile:
                     if (operation.SourcePath is null || !File.Exists(operation.SourcePath))
-                        throw new FileNotFoundException("Patch source is missing.", operation.SourcePath);
+                        throw new FileNotFoundException("补丁源文件缺失。", operation.SourcePath);
                     File.Copy(operation.SourcePath, temporary, overwrite: false);
                     break;
                 case PatchOperationKind.WriteText:
                     File.WriteAllText(temporary, operation.TextContent ?? "", new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
                     break;
                 case PatchOperationKind.WriteBytes:
-                    File.WriteAllBytes(temporary, operation.BinaryContent ?? throw new InvalidOperationException("Binary patch content is missing."));
+                    File.WriteAllBytes(temporary, operation.BinaryContent ?? throw new InvalidOperationException("缺少二进制补丁内容。"));
                     break;
                 default:
-                    throw new InvalidOperationException($"Unsupported operation: {operation.Kind}");
+                    throw new InvalidOperationException($"不支持的操作：{operation.Kind}");
             }
 
             string expectedHash = SafeFileSystem.Sha256(temporary);
@@ -184,7 +184,7 @@ public sealed class BackupService
             File.Move(temporary, target, overwrite: true);
             string actualHash = SafeFileSystem.Sha256(target);
             if (!actualHash.Equals(expectedHash, StringComparison.OrdinalIgnoreCase))
-                throw new IOException($"Write verification failed for {target}");
+                throw new IOException($"写入校验失败：{target}");
             return actualHash;
         }
         finally
@@ -198,7 +198,7 @@ public sealed class BackupService
         foreach (BackupEntry entry in manifest.Entries.Where(entry => entry.Applied).Reverse())
         {
             cancellationToken.ThrowIfCancellationRequested();
-            progress?.Report($"Restore {Path.GetFileName(entry.TargetPath)}");
+            progress?.Report($"还原 {Path.GetFileName(entry.TargetPath)}");
             if (!entry.Existed)
             {
                 if (File.Exists(entry.TargetPath)) File.Delete(entry.TargetPath);
@@ -206,12 +206,12 @@ public sealed class BackupService
             }
 
             if (entry.BackupRelativePath is null)
-                throw new InvalidDataException($"Backup path missing for {entry.TargetPath}");
+                throw new InvalidDataException($"缺少备份路径：{entry.TargetPath}");
             string backup = Path.Combine(snapshotRoot, entry.BackupRelativePath);
             if (!File.Exists(backup))
-                throw new FileNotFoundException("Backup file is missing.", backup);
+                throw new FileNotFoundException("备份文件缺失。", backup);
             if (!string.Equals(SafeFileSystem.Sha256(backup), entry.OriginalHash, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException($"Backup hash does not match for {entry.TargetPath}");
+                throw new InvalidDataException($"备份哈希不匹配：{entry.TargetPath}");
 
             Directory.CreateDirectory(Path.GetDirectoryName(entry.TargetPath)!);
             string temporary = entry.TargetPath + ".uco2.restore." + Guid.NewGuid().ToString("N");
@@ -243,7 +243,7 @@ public sealed class BackupService
     private static BackupManifest LoadManifest(string manifestPath)
     {
         BackupManifest? manifest = JsonSerializer.Deserialize<BackupManifest>(File.ReadAllText(manifestPath), JsonOptions);
-        return manifest ?? throw new InvalidDataException("Backup manifest is empty or invalid.");
+        return manifest ?? throw new InvalidDataException("备份清单为空或无效。");
     }
 
     private static void SaveManifest(string manifestPath, BackupManifest manifest)

@@ -30,7 +30,7 @@ public sealed class BackendProfileStore
         }
         catch (Exception ex)
         {
-            warning = $"Saved backend settings could not be read: {ex.Message}";
+            warning = $"无法读取已保存的后端设置：{ex.Message}";
             return new BackendProfiles();
         }
     }
@@ -140,7 +140,7 @@ internal sealed class DpapiUserProtector
 
     private static byte[] Transform(byte[] value, bool protect)
     {
-        if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("Backend profile protection requires Windows.");
+        if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("后端配置保护只能在 Windows 上使用。");
         IntPtr inputPointer = Marshal.AllocHGlobal(value.Length);
         var input = new DataBlob { Size = value.Length, Data = inputPointer };
         DataBlob output = default;

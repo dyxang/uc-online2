@@ -23,7 +23,7 @@ public sealed class FixPackager
     private static FixPackageResult Create(string manifestPath, IProgress<string>? progress, CancellationToken cancellationToken)
     {
         BackupManifest? manifest = JsonSerializer.Deserialize<BackupManifest>(File.ReadAllText(manifestPath), new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-        if (manifest is null) throw new InvalidDataException("The selected backup manifest is invalid.");
+        if (manifest is null) throw new InvalidDataException("所选备份清单无效。");
         if (!Directory.Exists(manifest.GameDirectory)) throw new DirectoryNotFoundException(manifest.GameDirectory);
 
         string[] paths = manifest.Entries
@@ -36,7 +36,7 @@ public sealed class FixPackager
 
     private static FixPackageResult CreateArchive(string gameDirectory, IReadOnlyList<string> paths, IProgress<string>? progress, CancellationToken cancellationToken)
     {
-        if (paths.Count == 0) throw new InvalidOperationException("No deployed fix files were found to package.");
+        if (paths.Count == 0) throw new InvalidOperationException("未找到可打包的已部署修复文件。");
 
         string gameName = Sanitize(Path.GetFileName(gameDirectory));
         string archive = Path.Combine(gameDirectory, $"UCOnline2-Fix-{gameName}-{DateTime.Now:yyyyMMdd-HHmmss}.zip");
@@ -51,9 +51,9 @@ public sealed class FixPackager
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (!SafeFileSystem.IsInside(gameDirectory, targetPath))
-                    throw new InvalidDataException($"The fix contains a path outside the game: {targetPath}");
+                    throw new InvalidDataException($"修复中包含游戏目录之外的路径：{targetPath}");
                 string relative = Path.GetRelativePath(gameDirectory, targetPath).Replace('\\', '/');
-                progress?.Report($"Package {relative}");
+                progress?.Report($"正在打包 {relative}");
                 zip.CreateEntryFromFile(targetPath, relative, CompressionLevel.Optimal);
                 packagedFiles.Add(new { path = relative, sha256 = SafeFileSystem.Sha256(targetPath) });
             }

@@ -42,7 +42,7 @@ function Normalize-InputPath([string] $Value) {
 }
 
 if ([string]::IsNullOrWhiteSpace($ProjectPath)) {
-    $ProjectPath = Read-Host 'Enter the full path to the Unity project'
+    $ProjectPath = Read-Host '请输入 Unity 项目的完整路径'
 }
 $ProjectPath = Normalize-InputPath $ProjectPath
 if ([string]::IsNullOrWhiteSpace($ProjectPath)) {
@@ -50,7 +50,7 @@ if ([string]::IsNullOrWhiteSpace($ProjectPath)) {
 }
 
 if ([string]::IsNullOrWhiteSpace($CombinedSchemaPath)) {
-    $CombinedSchemaPath = Read-Host 'Enter the full path to the game combined.schema file'
+    $CombinedSchemaPath = Read-Host '请输入游戏 combined.schema 文件的完整路径'
 }
 $CombinedSchemaPath = Normalize-InputPath $CombinedSchemaPath
 if ([string]::IsNullOrWhiteSpace($CombinedSchemaPath)) {
@@ -62,7 +62,7 @@ $combinedPath = [IO.Path]::GetFullPath($CombinedSchemaPath)
 
 function Assert-File([string] $Path, [string] $Description) {
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
-        Fail "$Description was not found: $Path"
+        Fail "未找到 $Description：$Path"
     }
 }
 
@@ -127,19 +127,19 @@ function Invoke-Unity([string] $Executable, [string[]] $Arguments, [string] $Des
         }
 
         if ($completed) {
-            Write-Host "[UCO2] Unity exited $($process.ExitCode) but its log reports the batch job completed"
-            Write-Host "[UCO2] (crash during shutdown, typically while reaching Unity's cloud endpoints). Continuing."
+            Write-Host "[UCO2] Unity 以退出码 $($process.ExitCode) 退出，但日志显示批处理任务已完成"
+            Write-Host "[UCO2] （可能是在关闭阶段访问 Unity 云端时崩溃）。继续执行。"
         } else {
-            Fail "Unity exited with code $($process.ExitCode) while $Description. See $LogPath"
+            Fail "Unity 在$Description期间以退出码 $($process.ExitCode) 退出。请查看 $LogPath"
         }
     }
-    Assert-File $LogPath 'Unity log'
+    Assert-File $LogPath 'Unity 日志'
 }
 
 function Install-CoherencePackage([string] $ManifestPath, [string] $Version) {
     $manifestText = [IO.File]::ReadAllText($ManifestPath)
     try { $manifest = $manifestText | ConvertFrom-Json }
-    catch { Fail "Packages/manifest.json is not valid JSON: $($_.Exception.Message)" }
+    catch { Fail "Packages/manifest.json 不是有效的 JSON：$($_.Exception.Message)" }
 
     if (-not $manifest.dependencies) {
         Fail 'Packages/manifest.json has no dependencies object.'
@@ -147,10 +147,10 @@ function Install-CoherencePackage([string] $ManifestPath, [string] $Version) {
 
     $existing = $manifest.dependencies.PSObject.Properties['io.coherence.sdk']
     if ($existing) {
-        Write-Host "[UCO2] coherence SDK already declared: $($existing.Value)"
+        Write-Host "[UCO2] 已声明 coherence SDK：$($existing.Value)"
     } else {
         $manifest.dependencies | Add-Member -NotePropertyName 'io.coherence.sdk' -NotePropertyValue $Version
-        Write-Host "[UCO2] adding coherence SDK $Version"
+        Write-Host "[UCO2] 正在添加 coherence SDK $Version"
     }
 
     $scopedRegistriesProperty = $manifest.PSObject.Properties['scopedRegistries']
@@ -173,9 +173,9 @@ function Install-CoherencePackage([string] $ManifestPath, [string] $Version) {
         } else {
             $manifest | Add-Member -NotePropertyName scopedRegistries -NotePropertyValue $registries
         }
-        Write-Host '[UCO2] adding the official coherence scoped registry.'
+        Write-Host '[UCO2] 正在添加 coherence 官方 scoped registry。'
     } else {
-        Write-Host '[UCO2] official coherence scoped registry already configured.'
+        Write-Host '[UCO2] coherence 官方 scoped registry 已配置。'
     }
 
     $updated = ($manifest | ConvertTo-Json -Depth 100) + [Environment]::NewLine
@@ -189,7 +189,7 @@ function Install-CoherencePackage([string] $ManifestPath, [string] $Version) {
 function Find-Unity([string] $Requested, [string] $ProjectRoot) {
     if ($Requested) {
         $Requested = Normalize-InputPath $Requested
-        Assert-File $Requested 'Unity executable'
+        Assert-File $Requested 'Unity 可执行文件'
         return [IO.Path]::GetFullPath($Requested)
     }
 
@@ -197,7 +197,7 @@ function Find-Unity([string] $Requested, [string] $ProjectRoot) {
     Assert-File $projectVersionPath 'Unity ProjectVersion.txt'
     $versionMatch = [regex]::Match([IO.File]::ReadAllText($projectVersionPath), '(?m)^m_EditorVersion:\s*(\S+)')
     if (-not $versionMatch.Success) {
-        Fail "Could not read m_EditorVersion from $projectVersionPath"
+        Fail "无法从 $projectVersionPath 读取 m_EditorVersion"
     }
     $requiredVersion = $versionMatch.Groups[1].Value
 
@@ -215,7 +215,7 @@ function Find-Unity([string] $Requested, [string] $ProjectRoot) {
                 $hubPaths += @($entry.location)
             }
         } catch {
-            Write-Host "[UCO2] could not read $hubRecord ($($_.Exception.Message)); ignoring it."
+            Write-Host "[UCO2] 无法读取 $hubRecord（$($_.Exception.Message)），已忽略。"
         }
     }
 
@@ -232,8 +232,8 @@ function Find-Unity([string] $Requested, [string] $ProjectRoot) {
     )
 
     if (-not $candidates) {
-        $manual = Normalize-InputPath (Read-Host "Unity $requiredVersion is required but was not found. Enter the full path to its Unity.exe")
-        Assert-File $manual 'Unity executable'
+        $manual = Normalize-InputPath (Read-Host "需要 Unity $requiredVersion，但未找到。请输入其 Unity.exe 的完整路径")
+        Assert-File $manual 'Unity 可执行文件'
         return [IO.Path]::GetFullPath($manual)
     }
     return $candidates[0].FullName
@@ -273,12 +273,12 @@ function Find-ToolkitSchema([string] $ProjectRoot, [string] $Requested) {
         ) | Sort-Object FullName -Unique
     )
     if ($toolkitMatches.Count -eq 0) {
-        Fail 'The coherence SDK resolved, but Toolkit.schema was not found in Packages or Library/PackageCache.'
+        Fail 'coherence SDK 已解析，但在 Packages 或 Library/PackageCache 中找不到 Toolkit.schema。'
     }
     if ($toolkitMatches.Count -gt 1) {
         $hashes = @($toolkitMatches | ForEach-Object { (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash } | Sort-Object -Unique)
         if ($hashes.Count -gt 1) {
-            Fail "Multiple different Toolkit.schema files were found. Pass -ToolkitSchemaPath explicitly: $(($toolkitMatches | ForEach-Object { $_.FullName }) -join '; ')"
+            Fail "找到多个不同的 Toolkit.schema 文件。请显式传入 -ToolkitSchemaPath：$(($toolkitMatches | ForEach-Object { $_.FullName }) -join '; ')"
         }
     }
     return $toolkitMatches[0].FullName
@@ -327,26 +327,26 @@ function Read-PlainTextSecret([string] $Prompt) {
     finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer) }
 }
 
-Write-Host '[UCO2] Coherence schema pipeline starting.'
+Write-Host '[UCO2] coherence schema 流程启动。'
 if (-not (Test-Path -LiteralPath $projectPath -PathType Container)) {
-    Fail "Unity project directory was not found: $projectPath"
+    Fail "未找到 Unity 项目目录：$projectPath"
 }
 if (-not (Test-Path -LiteralPath (Join-Path $projectPath 'ProjectSettings') -PathType Container)) {
-    Fail "ProjectPath is not a Unity project (ProjectSettings folder missing): $projectPath"
+    Fail "ProjectPath 不是 Unity 项目（缺少 ProjectSettings 文件夹）：$projectPath"
 }
 Assert-File $combinedPath 'combined.schema'
-Assert-File $helperSource 'Unity Editor helper'
-if (-not $ProjectId) { $ProjectId = Read-Host 'Enter the coherence project ID' }
-if (-not $ProjectToken) { $ProjectToken = Read-PlainTextSecret 'Enter the coherence project token (Dashboard > Project > Settings)' }
-if (-not $OrganizationId) { $OrganizationId = Read-Host 'Enter the coherence organization ID (press Enter to skip on SDK 2.x)' }
-if (-not $ProjectId) { Fail 'A coherence project ID is required.' }
-if (-not $ProjectToken) { Fail 'A coherence project token is required.' }
+Assert-File $helperSource 'Unity 编辑器辅助程序'
+if (-not $ProjectId) { $ProjectId = Read-Host '请输入 coherence 项目 ID' }
+if (-not $ProjectToken) { $ProjectToken = Read-PlainTextSecret '请输入 coherence 项目令牌（Dashboard > Project > Settings）' }
+if (-not $OrganizationId) { $OrganizationId = Read-Host '请输入 coherence 组织 ID（SDK 2.x 可直接回车跳过）' }
+if (-not $ProjectId) { Fail '必须提供 coherence 项目 ID。' }
+if (-not $ProjectToken) { Fail '必须提供 coherence 项目令牌。' }
 # Not required here. Only the SDK 1.x upload API reads an organization; the 2.x
 # API is Upload(projectId, projectToken, mode). PowerShell cannot tell which the
 # installed SDK exposes, so let it through and let the Unity side fail with a
 # precise message if the legacy path is actually taken.
 if (-not $OrganizationId) {
-    Write-Host '[UCO2] No organization ID given. Fine on SDK 2.x; the run will fail with a clear message if this SDK only has the 1.x upload API.'
+    Write-Host '[UCO2] 未提供组织 ID。SDK 2.x 没问题；如果此 SDK 只有 1.x 上传 API，运行时会给出明确的报错。'
 }
 
 $unity = Find-Unity $UnityPath $projectPath
@@ -362,7 +362,7 @@ $packageLog = Join-Path $backupRoot 'unity-package-install.log'
 $unityLog = Join-Path $backupRoot 'unity-schema-upload.log'
 $manifestPath = Join-Path $backupRoot 'backup-manifest.json'
 
-Assert-File $packageManifest 'Unity package manifest'
+Assert-File $packageManifest 'Unity 包清单'
 New-Item -ItemType Directory -Force -Path $backupRoot | Out-Null
 $manifest = [ordered]@{ created = (Get-Date).ToUniversalTime().ToString('o'); files = @() }
 $backups = @{}
@@ -372,9 +372,9 @@ foreach ($path in @($packageManifest, $packageLock, $gatheredPath, $helperDestin
         $backup = Backup-File $path $backupRoot $projectPath
         $backups[$path] = $backup
         $manifest.files += [ordered]@{ path = $path; backup = $backup }
-        Write-Host "[UCO2] backed up $path -> $backup"
+        Write-Host "[UCO2] 已备份 $path -> $backup"
     } else {
-        Write-Host "[UCO2] new file will be created: $path"
+        Write-Host "[UCO2] 将创建新文件：$path"
     }
 }
 $manifest | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
@@ -384,10 +384,10 @@ Invoke-Unity $unity @(
     '-batchmode', '-nographics', '-quit',
     '-projectPath', $projectPath,
     '-logFile', $packageLog
-) 'installing the coherence SDK/Hub' $packageLog
+) '安装 coherence SDK/Hub' $packageLog
 
 $toolkitPath = Find-ToolkitSchema $projectPath $ToolkitSchemaPath
-Write-Host "[UCO2] coherence SDK installed; Toolkit.schema: $toolkitPath"
+Write-Host "[UCO2] coherence SDK 已安装；Toolkit.schema：$toolkitPath"
 
 $combined = [IO.File]::ReadAllBytes($combinedPath)
 $toolkit = [IO.File]::ReadAllBytes($toolkitPath)
@@ -404,9 +404,9 @@ New-Item -ItemType Directory -Force -Path $editorDir | Out-Null
 [IO.File]::WriteAllBytes($gatheredPath, $gathered)
 Copy-Item -LiteralPath $helperSource -Destination $helperDestination -Force
 
-Write-Host "[UCO2] wrote $gatheredPath ($($gathered.Length) bytes)"
-Write-Host "[UCO2] canonical Toolkit + Gathered SHA-1: $expectedSha1"
-Write-Host "[UCO2] Unity executable: $unity"
+Write-Host "[UCO2] 已写入 $gatheredPath（$($gathered.Length) 字节）"
+Write-Host "[UCO2] Toolkit + Gathered 的规范 SHA-1：$expectedSha1"
+Write-Host "[UCO2] Unity 可执行文件：$unity"
 
 $oldProjectId = $env:UCO2_COHERENCE_PROJECT_ID
 $oldProjectToken = $env:UCO2_COHERENCE_PROJECT_TOKEN
@@ -431,12 +431,12 @@ try {
         '-projectPath', $projectPath,
         '-executeMethod', 'Uco2CoherenceSchemaPipeline.Run',
         '-logFile', $unityLog
-    ) 'uploading the coherence schema' $unityLog
+    ) '上传 coherence schema' $unityLog
     $log = [IO.File]::ReadAllText($unityLog)
     if ($log -notmatch 'UCO2_SCHEMA_PIPELINE:SUCCESS') {
-        Fail "Unity exited successfully but did not emit the success marker. See $unityLog"
+        Fail "Unity 正常退出，但没有输出成功标记。请查看 $unityLog"
     }
-    Write-Host '[UCO2] schema bake/upload completed successfully.'
+    Write-Host '[UCO2] schema 烘焙与上传成功完成。'
 } finally {
     $env:UCO2_COHERENCE_PROJECT_ID = $oldProjectId
     $env:UCO2_COHERENCE_PROJECT_TOKEN = $oldProjectToken
@@ -450,13 +450,13 @@ try {
         foreach ($temporaryPath in @($helperDestination, $helperMeta)) {
             if ($backups.ContainsKey($temporaryPath)) {
                 Copy-Item -LiteralPath $backups[$temporaryPath] -Destination $temporaryPath -Force
-                Write-Host "[UCO2] restored $temporaryPath"
+                Write-Host "[UCO2] 已还原 $temporaryPath"
             } elseif (Test-Path -LiteralPath $temporaryPath -PathType Leaf) {
                 Remove-Item -LiteralPath $temporaryPath -Force
-                Write-Host "[UCO2] removed temporary file: $temporaryPath"
+                Write-Host "[UCO2] 已移除临时文件：$temporaryPath"
             }
         }
     }
 }
 
-Write-Host "[UCO2] backup and log: $backupRoot"
+Write-Host "[UCO2] 备份与日志：$backupRoot"

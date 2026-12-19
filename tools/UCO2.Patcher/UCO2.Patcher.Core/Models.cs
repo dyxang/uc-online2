@@ -72,12 +72,30 @@ public sealed class GameScanResult
 
     [JsonIgnore]
     public string EngineLabel => Architecture == GameArchitecture.Unknown
-        ? Engine.ToString()
-        : $"{Engine} / {Architecture}";
+        ? EngineName
+        : $"{EngineName} / {Architecture}";
+
+    [JsonIgnore]
+    public string EngineName => Engine switch
+    {
+        EngineKind.Unity => "Unity",
+        EngineKind.Unreal => "Unreal",
+        EngineKind.Generic => "通用",
+        _ => "未知"
+    };
+
+    [JsonIgnore]
+    public string SteamStubLabel => SteamStub switch
+    {
+        SteamStubStatus.Detected => "已检测到",
+        SteamStubStatus.UnrecognizedBindSection => "未知 .bind 变体",
+        SteamStubStatus.Unreadable => "无法读取",
+        _ => "未检测到"
+    };
 
     [JsonIgnore]
     public string BackendLabel => Backends == BackendKind.None
-        ? "Steam only"
+        ? "仅 Steam"
         : string.Join(", ", Enum.GetValues<BackendKind>()
             .Where(value => value != BackendKind.None && Backends.HasFlag(value))
             .Select(value => value switch
@@ -219,12 +237,29 @@ public sealed class BackupEntry
     public bool Applied { get; set; }
 }
 
+public static class BackupStatuses
+{
+    public static string Label(string status) => status switch
+    {
+        "InProgress" => "进行中",
+        "Complete" => "完成",
+        "Restored" => "已还原",
+        "RollingBack" => "正在回滚",
+        "RolledBack" => "已回滚",
+        "RollbackFailed" => "回滚失败",
+        _ => status
+    };
+}
+
 public sealed record BackupSnapshot(
     string ManifestPath,
     string Id,
     DateTimeOffset CreatedAt,
     string Status,
-    int FileCount);
+    int FileCount)
+{
+    public string StatusLabel => BackupStatuses.Label(Status);
+}
 
 public sealed record ReleaseAsset(
     string Name,

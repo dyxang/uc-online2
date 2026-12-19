@@ -26,7 +26,7 @@ public sealed partial class SteamLibraryService
                         Dictionary<string, string> values = ParseFlatVdf(text);
                         if (!uint.TryParse(values.GetValueOrDefault("appid"), out uint appId))
                             continue;
-                        string name = values.GetValueOrDefault("name") ?? $"Steam app {appId}";
+                        string name = values.GetValueOrDefault("name") ?? $"Steam 应用 {appId}";
                         string installDirName = values.GetValueOrDefault("installdir") ?? "";
                         string installDirectory = Path.Combine(steamApps, "common", installDirName);
                         if (!Directory.Exists(installDirectory))

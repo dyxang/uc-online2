@@ -11,8 +11,8 @@ public partial class ReviewWindow : Window
         InitializeComponent();
         HeadingText.Text = actionName;
         ConfirmButton.Visibility = allowConfirm ? Visibility.Visible : Visibility.Collapsed;
-        CancelButton.Content = allowConfirm ? "Cancel" : "Close";
-        FooterText.Text = allowConfirm ? "Existing files are backed up before any write" : $"{plan.Operations.Count} file change(s) planned";
+        CancelButton.Content = allowConfirm ? "取消" : "关闭";
+        FooterText.Text = allowConfirm ? "写入前会先备份现有文件" : $"计划变更 {plan.Operations.Count} 个文件";
         GameValue.Text = gameName;
         FolderValue.Text = plan.Game.GameDirectory;
         DetectedValue.Text = $"{plan.Game.EngineLabel} | {plan.Game.BackendLabel}";
@@ -23,10 +23,10 @@ public partial class ReviewWindow : Window
         ReviewSetting[] enabled = settings.Where(setting => setting.Enabled).ToArray();
         ReviewSetting[] disabled = settings.Where(setting => !setting.Enabled).ToArray();
         EnabledSettingsList.ItemsSource = enabled;
-        EnabledCountText.Text = $"{enabled.Length} selected";
+        EnabledCountText.Text = $"已选 {enabled.Length} 项";
         DisabledSettingsText.Text = disabled.Length == 0
-            ? "All available options are selected."
-            : "Not selected: " + string.Join(", ", disabled.Select(setting => setting.Name));
+            ? "已选择所有可用选项。"
+            : "未选：" + string.Join("、", disabled.Select(setting => setting.Name));
 
         WarningsList.ItemsSource = plan.Warnings;
         WarningsPanel.Visibility = plan.Warnings.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -39,36 +39,36 @@ public partial class ReviewWindow : Window
                 DescribeAction(operation.Kind),
                 operation.Description,
                 Path.GetFileName(relativePath),
-                Path.GetDirectoryName(relativePath) is { Length: > 0 } directory ? directory : "Game root");
+                Path.GetDirectoryName(relativePath) is { Length: > 0 } directory ? directory : "游戏根目录");
         }).ToArray();
         ChangesList.ItemsSource = changes;
-        ChangeCountText.Text = $"{changes.Length} FILE CHANGE{(changes.Length == 1 ? "" : "S")}";
+        ChangeCountText.Text = $"共 {changes.Length} 处文件变更";
     }
 
     private static IReadOnlyList<ReviewSetting> BuildSettings(PatchOptions options)
     {
         var settings = new List<ReviewSetting>
         {
-            State("Overlay proxy", options.InstallOverlayProxy),
-            State("Steam overlay", options.LoadOverlay),
-            State("Unlock DLC", options.UnlockAllDlc),
-            State("Remove competing loaders", options.QuarantineCompetingFiles),
-            State("Force ownership", options.ForceOwnership),
+            State("覆盖层代理", options.InstallOverlayProxy),
+            State("Steam 覆盖层", options.LoadOverlay),
+            State("解锁 DLC", options.UnlockAllDlc),
+            State("移除冲突加载器", options.QuarantineCompetingFiles),
+            State("强制拥有", options.ForceOwnership),
             State("SteamStub", options.EnableSteamStub),
-            State("Ticket passthrough", options.PassthroughTicket),
-            State("Ticket emulation", options.EmulateTicket),
+            State("票据透传", options.PassthroughTicket),
+            State("票据模拟", options.EmulateTicket),
             State("SDR", options.EnableSdr),
-            State("Overlay logging", options.LogOverlay),
-            State("Verbose logging", options.VerboseLog),
+            State("覆盖层日志", options.LogOverlay),
+            State("详细日志", options.VerboseLog),
             State("Photon", options.InstallPhoton),
             State("EOS", options.InstallEos),
             State("PlayFab", options.InstallPlayFab),
             State("Coherence", options.InstallCoherence)
         };
         if (!string.IsNullOrWhiteSpace(options.EosClientSecret))
-            settings.Add(new ReviewSetting("EOS credentials configured", true));
+            settings.Add(new ReviewSetting("已配置 EOS 凭据", true));
         if (options.AdditionalSettings.Count > 0)
-            settings.Add(new ReviewSetting($"Additional flags ({options.AdditionalSettings.Count})", true));
+            settings.Add(new ReviewSetting($"附加参数（{options.AdditionalSettings.Count}）", true));
         return settings;
     }
 
@@ -76,10 +76,10 @@ public partial class ReviewWindow : Window
 
     private static string DescribeAction(PatchOperationKind kind) => kind switch
     {
-        PatchOperationKind.ReplaceFile => "Replace file",
-        PatchOperationKind.WriteText => "Write config",
-        PatchOperationKind.WriteBytes => "Patch data",
-        PatchOperationKind.RemoveFile => "Remove file",
+        PatchOperationKind.ReplaceFile => "替换文件",
+        PatchOperationKind.WriteText => "写入配置",
+        PatchOperationKind.WriteBytes => "修改数据",
+        PatchOperationKind.RemoveFile => "删除文件",
         _ => kind.ToString()
     };
 

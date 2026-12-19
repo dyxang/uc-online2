@@ -4,15 +4,15 @@ public sealed class PatchPlanner(ArtifactLocator artifacts)
 {
     public PatchPlan Create(GameScanResult game, PatchOptions options)
     {
-        if (options.AppId == 0) throw new InvalidOperationException("AppId must be greater than zero.");
-        if (options.OriginalAppId == 0) throw new InvalidOperationException("Enter the game's real Steam AppId.");
-        if (options.EnableSdr && options.OriginalAppId == 0) throw new InvalidOperationException("SDR requires ogAppId.");
+        if (options.AppId == 0) throw new InvalidOperationException("AppId 必须大于 0。");
+        if (options.OriginalAppId == 0) throw new InvalidOperationException("请输入游戏真实的 Steam AppId。");
+        if (options.EnableSdr && options.OriginalAppId == 0) throw new InvalidOperationException("SDR 需要设置 ogAppId。");
 
         var operations = new List<PatchOperation>();
         var warnings = new List<string>(game.Warnings);
         string? steamSource = artifacts.FindSteamApi(game.Architecture);
         if (steamSource is null)
-            throw new FileNotFoundException($"The {game.Architecture} UCOnline2 Steam API build was not found beside the patcher.");
+            throw new FileNotFoundException($"补丁工具旁边未找到 {game.Architecture} 版的 UCOnline2 Steam API 文件。");
 
         // Replace EVERY steam_api64.dll copy in the game folder. A Unity game
         // that ships one in the root and one under Data/Plugins/x86_64 loads the
@@ -29,8 +29,8 @@ public sealed class PatchPlanner(ArtifactLocator artifacts)
                 SourcePath = steamSource,
                 TargetPath = target,
                 Description = apiTargets.Count > 1
-                    ? $"Install {Path.GetFileName(target)} ({Path.GetFileName(Path.GetDirectoryName(target))})"
-                    : $"Install {Path.GetFileName(target)}"
+                    ? $"安装 {Path.GetFileName(target)}（{Path.GetFileName(Path.GetDirectoryName(target))}）"
+                    : $"安装 {Path.GetFileName(target)}"
             });
         }
 
@@ -39,7 +39,7 @@ public sealed class PatchPlanner(ArtifactLocator artifacts)
             Kind = PatchOperationKind.WriteText,
             TextContent = ConfigBuilder.Build(game, options),
             TargetPath = Path.Combine(game.ConfigDirectory, "union-crax.ini"),
-            Description = "Write union-crax.ini"
+            Description = "写入 union-crax.ini"
         });
 
         if (options.InstallOverlayProxy && game.Architecture == GameArchitecture.X64)
@@ -60,20 +60,20 @@ public sealed class PatchPlanner(ArtifactLocator artifacts)
                 int filled = new[] { options.EosProductId, options.EosSandboxId, options.EosDeploymentId,
                     options.EosClientId, options.EosClientSecret }.Count(v => !string.IsNullOrWhiteSpace(v));
                 if (!options.EosKeepGameApp && filled > 0 && filled < 5)
-                    warnings.Add("EOS: your Epic app block is incomplete, so EOS_custom will ignore it and use the built-in default app. Fill all five ids to use your own app, or clear them.");
+                    warnings.Add("EOS：你填写的 Epic 应用配置不完整，EOS_custom 会忽略它并使用内置默认应用。要使用自己的应用请填满全部五项，或者将它们清空。");
             }
             if (options.InstallPlayFab)
             {
                 if (!string.IsNullOrWhiteSpace(options.PlayFabTitleId))
                     AddPlugin("playfab_universal", game, operations);
                 else
-                    warnings.Add("PlayFab was selected but its TitleId is empty, so playfab_universal will not be installed.");
+                    warnings.Add("已选择 PlayFab，但 TitleId 为空，因此不会安装 playfab_universal。");
             }
             if (options.InstallCoherence) AddPlugin("coherence_universal", game, operations);
         }
         else if (options.InstallPhoton || options.InstallEos || options.InstallPlayFab || options.InstallCoherence)
         {
-            warnings.Add("Plugins are currently x64-only and will be skipped for this 32-bit game.");
+            warnings.Add("插件目前仅支持 x64，此 32 位游戏将跳过插件。");
         }
 
         if (options.InstallCoherence && !string.IsNullOrWhiteSpace(options.CoherenceRuntimeKey) && game.UnityDataDirectory is not null)
@@ -86,10 +86,10 @@ public sealed class PatchPlanner(ArtifactLocator artifacts)
                     Kind = PatchOperationKind.WriteBytes,
                     BinaryContent = CoherenceKeyPatcher.CreatePatchedCopy(assets, options.CoherenceRuntimeKey),
                     TargetPath = assets,
-                    Description = "Patch coherence runtime key"
+                    Description = "修改 coherence 运行时密钥"
                 });
             }
-            else warnings.Add("globalgamemanagers.assets was not found, so the coherence runtime key cannot be patched automatically.");
+            else warnings.Add("未找到 globalgamemanagers.assets，无法自动修改 coherence 运行时密钥。");
         }
 
         if (options.QuarantineCompetingFiles)
@@ -98,7 +98,7 @@ public sealed class PatchPlanner(ArtifactLocator artifacts)
             {
                 Kind = PatchOperationKind.RemoveFile,
                 TargetPath = path,
-                Description = $"Quarantine competing loader {Path.GetFileName(path)}"
+                Description = $"隔离冲突加载器 {Path.GetFileName(path)}"
             }));
         }
 
@@ -109,14 +109,14 @@ public sealed class PatchPlanner(ArtifactLocator artifacts)
     {
         if (Path.GetFileName(game.ExecutablePath).Equals("Phasmophobia.exe", StringComparison.OrdinalIgnoreCase))
         {
-            warnings.Add("Phasmophobia rejects an extra version.dll, so the optional overlay proxy will be skipped.");
+            warnings.Add("Phasmophobia 不接受额外的 version.dll，因此将跳过可选的覆盖层代理。");
             return;
         }
 
         string? source = artifacts.FindOverlayProxy();
         if (source is null)
         {
-            warnings.Add("overlay_proxy.dll is not included in this build, so early overlay loading will be skipped.");
+            warnings.Add("此构建未包含 overlay_proxy.dll，因此将跳过覆盖层的提前加载。");
             return;
         }
 
@@ -138,7 +138,7 @@ public sealed class PatchPlanner(ArtifactLocator artifacts)
             Kind = PatchOperationKind.ReplaceFile,
             SourcePath = source,
             TargetPath = Path.Combine(Path.GetDirectoryName(game.ExecutablePath)!, fileName),
-            Description = $"Install early overlay proxy as {fileName}"
+            Description = $"将提前加载的覆盖层代理安装为 {fileName}"
         });
     }
 
@@ -146,13 +146,13 @@ public sealed class PatchPlanner(ArtifactLocator artifacts)
     {
         string? source = artifacts.FindPlugin(name);
         if (source is null)
-            throw new FileNotFoundException($"Selected plugin {name}.dll was not found beside the patcher.");
+            throw new FileNotFoundException($"补丁工具旁边未找到所选插件 {name}.dll。");
         operations.Add(new PatchOperation
         {
             Kind = PatchOperationKind.ReplaceFile,
             SourcePath = source,
             TargetPath = Path.Combine(game.ConfigDirectory, "plugins", name + ".dll"),
-            Description = $"Install {name}.dll"
+            Description = $"安装 {name}.dll"
         });
     }
 }

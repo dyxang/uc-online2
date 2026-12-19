@@ -1,4 +1,7 @@
 @echo off
+rem 本脚本含中文提示，按 UTF-8 保存；切换控制台代码页以保证显示正确，退出时恢复。
+for /f "tokens=2 delims=:." %%a in ('chcp') do set "UCO_OLD_CP=%%a"
+chcp 65001 >nul
 rem Release packages include both interfaces. Ask on normal launches, while
 rem /gui and /legacy keep shortcuts and automated use deterministic.
 set "GUI_EXE=%~dp0UCO2.Patcher.exe"
@@ -12,7 +15,7 @@ if /i "%~1"=="/gui" (
 )
 if exist "%GUI_EXE%" (
   echo.
-  choice /c YN /n /m "Use the new UCOnline2 GUI (experimental)? [Y/N] "
+  choice /c YN /n /m "使用新的 UCOnline2 图形界面（实验性）？[Y/N] "
   if errorlevel 2 goto legacy_start
   goto launch_gui
 )
@@ -29,11 +32,11 @@ exit /b 0
 
 :legacy_start
 setlocal enableextensions enabledelayedexpansion
-title UCOnline2 - patch.bat (auto-patcher)
+title UCOnline2 - patch.bat（自动补丁工具）
 color 0b
 
 echo ============================================================
-echo  UCOnline2 Auto-Patcher
+echo  UCOnline2 自动补丁工具
 echo ============================================================
 
 rem ============================================================
@@ -78,9 +81,9 @@ if exist "%SCRIPTDIR%relbuild\x64\steam_api64.dll" set "EMU_DLL=%SCRIPTDIR%relbu
 if not defined EMU_DLL if exist "%SCRIPTDIR%x64\steam_api64.dll" set "EMU_DLL=%SCRIPTDIR%x64\steam_api64.dll"
 if not defined EMU_DLL if exist "%SCRIPTDIR%steam_api64.dll" set "EMU_DLL=%SCRIPTDIR%steam_api64.dll"
 if not defined EMU_DLL (
-  echo [WARN] UCOnline2's steam_api64.dll not found next to this script.
-  echo        Build it:  msbuild uc_online2.vcxproj -p:Configuration=Release -p:Platform=x64
-  echo        The ini and plugins will still be written; copy the DLL yourself.
+  echo [警告] 脚本旁边未找到 UCOnline2 的 steam_api64.dll。
+  echo        构建方法：msbuild uc_online2.vcxproj -p:Configuration=Release -p:Platform=x64
+  echo        ini 和插件仍会写入；请自行复制 DLL。
   echo.
 )
 
@@ -113,16 +116,16 @@ set "GAME=%~1"
 if /i "%GAME%"=="/keyonly" set "GAME=%~2"
 if not defined GAME set /p "GAME=Drag the game folder here (or paste its path): "
 set "GAME=%GAME:"=%"
-if not defined GAME echo [ERROR] No folder given.& goto :end
-if not exist "%GAME%\" echo [ERROR] Not a folder: %GAME%& goto :end
+if not defined GAME echo [错误] 未提供游戏文件夹。& goto :end
+if not exist "%GAME%\" echo [错误] 不是文件夹：%GAME%& goto :end
 rem Strip a trailing backslash so joined paths never end up with a double one.
 if "%GAME:~-1%"=="\" set "GAME=%GAME:~0,-1%"
 rem Keep disabled third-party loaders completely outside the game tree. Some
 rem games inventory filenames recursively, so an inert OnlineFix64.dll renamed
 rem to OnlineFix64.dll.uco-disabled can still trip their integrity checks.
 set "QUARANTINE_DIR=%GAME%.uco2-quarantine"
-call :stage "1/4  SCAN GAME"
-echo   Folder:      %GAME%
+call :stage "1/4  扫描游戏"
+echo   文件夹：     %GAME%
 
 rem ============================================================
 rem  Identify the engine
@@ -178,9 +181,9 @@ if not defined ENGINE (
 )
 
 if not defined ENGINE (
-  echo [ERROR] Could not identify the game.
-  echo   Looked for a "<Game>_Data" folder ^(Unity^), a "*-Win64-Shipping.exe"
-  echo   ^(Unreal^) and any steam_api64.dll, and found none of them.
+  echo [错误] 无法识别游戏。
+  echo   已查找 "<Game>_Data" 文件夹（Unity）、"*-Win64-Shipping.exe"
+  echo   （Unreal）以及任意 steam_api64.dll，均未找到。
   goto :end
 )
 
@@ -189,10 +192,10 @@ rem injects its own steamclient64.dll, so the game talks to that instead of the
 rem real Steam client UCOnline2 needs.
 if exist "%GAME%\steamclient64.ini" (
   echo.
-  echo [WARN] This folder has a gbe/ColdClientLoader setup ^(steamclient64.ini^).
-  echo        UCOnline2 is a passthrough and needs the REAL Steam client, but
-  echo        that loader injects its own steamclient64.dll instead. Launch the
-  echo        game's own exe directly rather than the loader in this folder.
+  echo [警告] 此文件夹使用了 gbe/ColdClientLoader 配置（steamclient64.ini）。
+  echo        UCOnline2 是透传方案，需要真正的 Steam 客户端，但
+  echo        该加载器会注入它自己的 steamclient64.dll。请直接启动
+  echo        游戏自己的 exe，而不要使用此文件夹中的加载器。
   echo.
 )
 
@@ -241,16 +244,16 @@ if not defined STEAM_DIR (
   for /r "%GAME%" %%F in (steam_api.dll) do if exist "%%~fF" set "IS_32BIT=1"
 )
 if defined IS_32BIT (
-  echo [WARN] This game is 32-bit ^(ships steam_api.dll, not steam_api64.dll^).
-  echo        UCOnline2 is built x64 here, so the emulator will NOT be installed.
-  echo        Build the Win32 configuration and copy steam_api.dll yourself.
+  echo [警告] 此游戏是 32 位（附带 steam_api.dll，而不是 steam_api64.dll）。
+  echo        此处的 UCOnline2 是 x64 构建，因此不会安装模拟器。
+  echo        请构建 Win32 配置并自行复制 steam_api.dll。
   set "EMU_DLL="
 )
 
 if not defined STEAM_DIR if not defined IS_32BIT (
   if "%ENGINE%"=="Unity"  set "STEAM_DIR=%DATA%\Plugins\x86_64\"
   if "%ENGINE%"=="Unreal" for %%F in ("%GAME_EXE%") do set "STEAM_DIR=%%~dpF"
-  echo [WARN] Game ships no steam_api64.dll; falling back to the usual place.
+  echo [警告] 游戏没有附带 steam_api64.dll；将回退到常规位置。
 )
 rem SteamStub detection has to inspect the executable that actually starts,
 rem not a launcher elsewhere in the tree. Unreal already supplied GAME_EXE.
@@ -278,7 +281,7 @@ set "STUB_RESULT=3"
 if defined GAME_EXE (
   call :detect_steamstub
 ) else (
-  echo [WARN] Could not identify the running executable; SteamStub was not checked.
+  echo [警告] 无法确定实际运行的可执行文件；未检查 SteamStub。
 )
 
 rem ============================================================
@@ -348,7 +351,7 @@ if "%ENGINE%"=="Unity" (
     findstr /m /c:"PhotonVoice" "!META!" >nul 2>&1 && set "HAS_VOICE=1"
     findstr /m /c:"PlayFabSettings" "!META!" >nul 2>&1 && set "HAS_PLAYFAB=1"
   ) else (
-    echo [ERROR] Found neither Managed\ nor il2cpp_data\ under the data folder.
+    echo [错误] 在数据文件夹下既未找到 Managed\，也未找到 il2cpp_data\。
     goto :end
   )
 ) else (
@@ -399,44 +402,44 @@ for /r "%GAME%" %%F in (EOSSDK-Win64-Shipping.dll) do if exist "%%~fF" set "HAS_
 for /r "%GAME%" %%F in (EOSSDK.dll) do if exist "%%~fF" set "HAS_EOS=1"
 
 echo.
-echo   Engine:      %ENGINE% / %BACKEND%
-if defined DATA echo   Data:        %DATA%
-if defined GAME_EXE echo   Executable:  %GAME_EXE%
-if defined STEAM_DIR echo   Steam API:   %STEAM_DIR%
-echo   Config:      %INI_DIR%
+echo   引擎：       %ENGINE% / %BACKEND%
+if defined DATA echo   数据：       %DATA%
+if defined GAME_EXE echo   可执行文件： %GAME_EXE%
+if defined STEAM_DIR echo   Steam API：  %STEAM_DIR%
+echo   配置：       %INI_DIR%
 if /i "%GET_STUBBED%"=="true" (
-  echo   SteamStub:   detected ^(runtime hook enabled^)
-  echo                if the game still shows "Application load error", unpack the exe with Steamless: https://github.com/atom0s/Steamless
+  echo   SteamStub:   已检测到（已启用运行时钩子）
+  echo                如果游戏仍显示 "Application load error"，请用 Steamless 解包 exe：https://github.com/atom0s/Steamless
 ) else if "%STUB_RESULT%"=="2" (
-  echo   SteamStub:   uncertain ^(unrecognized .bind layout^)
-  echo                GetStubbedLol cannot handle this variant - unpack the exe with Steamless: https://github.com/atom0s/Steamless
+  echo   SteamStub:   不确定（无法识别的 .bind 布局）
+  echo                GetStubbedLol 无法处理此变体，请用 Steamless 解包 exe：https://github.com/atom0s/Steamless
 ) else if "%STUB_RESULT%"=="3" (
-  echo   SteamStub:   not checked ^(invalid or unreadable PE^)
+  echo   SteamStub:   未检查（PE 无效或无法读取）
 ) else (
-  echo   SteamStub:   not detected
+  echo   SteamStub:   未检测到
 )
 if defined FLAVOR (
   echo   Photon:      %FLAVOR%
-  if defined HAS_VOICE echo   Voice:      detected
+  if defined HAS_VOICE echo   Voice:      已检测到
 ) else (
-  echo   Photon:      none
+  echo   Photon:      无
 )
-if defined HAS_EOS       echo   EOS:        detected
-if defined HAS_PLAYFAB   echo   PlayFab:    detected
-if defined HAS_COHERENCE echo   coherence:  detected
+if defined HAS_EOS       echo   EOS:        已检测到
+if defined HAS_PLAYFAB   echo   PlayFab:    已检测到
+if defined HAS_COHERENCE echo   coherence:  已检测到
 if not defined FLAVOR if not defined HAS_EOS if not defined HAS_PLAYFAB if not defined HAS_COHERENCE (
-  echo   Services:    Steam only ^(no plugin needed^)
+  echo   服务：       仅 Steam（无需插件）
 )
 echo.
 
-call :stage "2/4  CONFIGURE"
+call :stage "2/4  配置"
 
 if defined KEYONLY (
   if not defined HAS_COHERENCE (
-    echo [ERROR] /keyonly only applies to coherence games, and this is not one.
+    echo [错误] /keyonly 只适用于 coherence 游戏，而此游戏不是。
     goto :end
   )
-  echo   Key-only mode: only the coherence runtime key will change.
+  echo   仅密钥模式：只会修改 coherence 运行时密钥。
   goto :ask_coherence
 )
 
@@ -447,8 +450,8 @@ rem  set /p misbehaves inside a ( ) block, so every prompt is at top level
 rem  and reached by goto. Do not "tidy" these into an if-block.
 rem ============================================================
 set "OGAPPID="
-set /p "OGAPPID=Real Steam AppId of the game (the ogAppId): "
-if not defined OGAPPID echo [ERROR] AppId is required.& goto :end
+set /p "OGAPPID=游戏真实的 Steam AppId（即 ogAppId）："
+if not defined OGAPPID echo [错误] 必须填写 AppId。& goto :end
 
 set "RTGUID="
 set "VOICEGUID="
@@ -464,25 +467,25 @@ if not defined FLAVOR goto :ask_eos
 if /i "%FLAVOR%"=="Fusion" goto :ask_fusion
 
 :ask_realtime
-set /p "RTGUID=Your Photon REALTIME app GUID: "
-if not defined RTGUID echo [ERROR] Realtime GUID is required.& goto :end
+set /p "RTGUID=你的 Photon REALTIME 应用 GUID："
+if not defined RTGUID echo [错误] 必须填写 Realtime GUID。& goto :end
 if defined HAS_VOICE goto :ask_voice_required
-set /p "VOICEGUID=Photon VOICE app GUID (optional, press Enter to skip): "
+set /p "VOICEGUID=Photon VOICE 应用 GUID（可选，直接回车跳过）："
 goto :ask_eos
 
 :ask_voice_required
-set /p "VOICEGUID=Your Photon VOICE app GUID (required for this game): "
+set /p "VOICEGUID=你的 Photon VOICE 应用 GUID（此游戏必需）："
 goto :ask_eos
 
 :ask_fusion
-set /p "FUSIONGUID=Your Photon FUSION app GUID: "
-if not defined FUSIONGUID echo [ERROR] Fusion GUID is required.& goto :end
+set /p "FUSIONGUID=你的 Photon FUSION 应用 GUID："
+if not defined FUSIONGUID echo [错误] 必须填写 Fusion GUID。& goto :end
 
 :ask_eos
 if not defined HAS_EOS goto :ask_playfab
 echo.
-echo   EOS needs credentials from an Epic app you control.
-echo   Press Enter to leave these blank and skip the EOS plugin.
+echo   EOS 需要你控制的 Epic 应用的凭据。
+echo   直接回车可留空并跳过 EOS 插件。
 set /p "EOS_PRODUCT=  EOS ProductId: "
 set /p "EOS_SANDBOX=  EOS SandboxId: "
 set /p "EOS_DEPLOY=  EOS DeploymentId: "
@@ -501,43 +504,43 @@ rem without a TitleId. Skipping produces an install that launches perfectly and
 rem can never find anyone, which reads as "the fix is broken" rather than "a
 rem field was left blank" -- so spell out what blank costs, and offer the shared
 rem title the same way the coherence prompt below does.
-echo   This game brokers multiplayer through PlayFab, so it needs a TitleId.
-echo   Leaving it blank still gives you a working game, but NO multiplayer.
+echo   此游戏通过 PlayFab 提供多人联机，因此需要 TitleId。
+echo   留空仍可正常游玩，但无法多人联机。
 echo.
-echo   EVERYONE YOU PLAY WITH MUST USE THE SAME TitleId, or you will not see
-echo   each other no matter what else is set up correctly.
+echo   所有一起游玩的人都必须使用同一个 TitleId，否则你们将看不到
+echo   彼此，其他设置再正确也没用。
 echo.
 if "%OGAPPID%"=="275850" (
-  echo   No Man's Sky: type SHARED to use the community title 1D861F, which is
-  echo   published for exactly this. Details: plugins\playfab_universal\README.md
+  echo   无人深空：输入 SHARED 使用社区 TitleId 1D861F，它正是为此
+  echo   发布的。详情：plugins\playfab_universal\README.md
 ) else (
-  echo   Type SHARED for the community title 1D861F, enter your own title, or
-  echo   leave blank. Details: plugins\playfab_universal\README.md
+  echo   输入 SHARED 使用社区 TitleId 1D861F，输入你自己的 TitleId，或
+  echo   留空。详情：plugins\playfab_universal\README.md
 )
 echo.
-set /p "PF_TITLE=  PlayFab TitleId (SHARED / your own / blank): "
+set /p "PF_TITLE=  PlayFab TitleId（SHARED / 自己的 / 留空）："
 if /i "!PF_TITLE!"=="SHARED" set "PF_TITLE=1D861F"
 if defined PF_TITLE (
-  echo   Using PlayFab TitleId !PF_TITLE! -- make sure everyone matches it.
+  echo   使用 PlayFab TitleId !PF_TITLE!，请确保所有人一致。
 ) else (
-  echo   [WARN] No TitleId set. PlayFab multiplayer will NOT work until you fill
-  echo          in TitleId under [PlayFab] in union-crax.ini.
+  echo   [警告] 未设置 TitleId。PlayFab 多人联机将无法工作，直到你在
+  echo          union-crax.ini 的 [PlayFab] 下填写 TitleId。
 )
 goto :ask_coherence
 
 :playfab_secondary
-echo   coherence is also present and is probably the multiplayer backend.
-echo   Leave PlayFab empty unless testing proves it is required.
+echo   同时检测到 coherence，它很可能是实际的多人后端。
+echo   除非测试证明必须使用 PlayFab，否则请留空。
 echo.
-set /p "PF_TITLE=  PlayFab TitleId (press Enter to skip): "
+set /p "PF_TITLE=  PlayFab TitleId（直接回车跳过）："
 if /i "!PF_TITLE!"=="SHARED" set "PF_TITLE=1D861F"
 
 :ask_coherence
 if not defined HAS_COHERENCE goto :write_ini
 echo.
-echo   coherence needs a matching project and schema.
-echo   Enter your runtime key, type SHARED for the community project, or leave
-echo   it blank to configure later. Guide: plugins\coherence_universal\README.md
+echo   coherence 需要匹配的项目和 schema。
+echo   输入你的运行时密钥，输入 SHARED 使用社区项目，或留空
+echo   以后再配置。说明：plugins\coherence_universal\README.md
 echo.
 
 rem Offer the upload BEFORE asking for a key: you cannot give a runtime key for
@@ -545,12 +548,12 @@ rem a project you have not set up yet, and a key without a matching schema gets
 rem you a SchemaNotFound that looks like the key being wrong.
 call :find_schema_tool
 if defined SCHEMA_TOOL (
-  echo   The schema upload tool is available for your own project.
-  set /p "COH_UPLOAD=  Run the schema upload tool first? (y/N): "
+  echo   已有可用于你自己项目的 schema 上传工具。
+  set /p "COH_UPLOAD=  先运行 schema 上传工具吗？（y/N）："
   if /i "!COH_UPLOAD!"=="y" call :run_schema_tool
   echo.
 )
-set /p "COH_KEY=  coherence runtime key, or SHARED (press Enter to skip): "
+set /p "COH_KEY=  coherence 运行时密钥，或输入 SHARED（直接回车跳过）："
 
 rem The shared project's RUNTIME key. Safe to publish: a runtime key is a
 rem client-side identifier that ships inside every coherence game by design,
@@ -561,7 +564,7 @@ if /i "%COH_KEY%"=="shared" (
   set "COH_KEY=fce1ea692a854b50b9f945ef6aa17758"
   set "COH_SHARED=1"
   echo.
-  echo   [OK] Using the shared coherence project ^(availability is not guaranteed^).
+  echo   [成功] 使用共享 coherence 项目（不保证可用）。
 )
 
 rem Only relevant to someone bringing their OWN project. Printing it after a
@@ -569,8 +572,8 @@ rem SHARED answer tells people they need Unity immediately after they chose the
 rem route that does not, which reads as a warning that something is missing.
 if not defined COH_SHARED if defined COH_KEY (
   echo.
-  echo   [INFO] Your project needs the matching schema. The helper is in
-  echo          tools\coherence_schema; without it the game reports SchemaNotFound.
+  echo   [提示] 你的项目需要匹配的 schema。辅助工具位于
+  echo          tools\coherence_schema；没有匹配的 schema，游戏会报 SchemaNotFound。
 )
 
 rem ============================================================
@@ -578,7 +581,7 @@ rem  Write union-crax.ini  (sequential appends -- robust)
 rem ============================================================
 :write_ini
 if defined KEYONLY goto :deploy_plugins
-call :stage "3/4  INSTALL"
+call :stage "3/4  安装"
 set "INI=%INI_DIR%\union-crax.ini"
 > "%INI%" echo [Settings]
 >> "%INI%" echo AppId=480
@@ -647,7 +650,7 @@ if defined DLC_SRC (
     >> "%INI%" echo %%A=%%B
     set "DLC_FOUND=1"
   )
-  if defined DLC_FOUND echo [OK] DLC ids taken from !DLC_SRC!
+  if defined DLC_FOUND echo [成功] 已从 !DLC_SRC! 读取 DLC id
 )
 
 rem Source 2: many repacks drop one folder per DLC named for its AppId.
@@ -658,13 +661,13 @@ if not defined DLC_FOUND (
       set "DLC_FOUND=1"
     )
   )
-  if defined DLC_FOUND echo [OK] DLC ids taken from the AppId-named folders in the game directory.
+  if defined DLC_FOUND echo [成功] 已从游戏目录中以 AppId 命名的文件夹读取 DLC id。
 )
 
 if not defined DLC_FOUND (
-  echo [INFO] No DLC list found; UnlockAll still handles ownership checks.
+  echo [提示] 未找到 DLC 列表；UnlockAll 仍然会处理拥有权检查。
 )
-echo [OK] DLC ownership enabled ^(add appid=name only if a DLC menu is empty^).
+echo [成功] 已启用 DLC 拥有权。只有 DLC 菜单为空时才需要添加 appid=名称。
 
 if not defined FLAVOR goto :ini_eos
 >> "%INI%" echo(
@@ -706,7 +709,7 @@ if defined PF_TITLE (>> "%INI%" echo TitleId=%PF_TITLE%) else (>> "%INI%" echo T
 
 :wrote_ini
 echo.
-echo [OK] Wrote %INI%
+echo [成功] 已写入 %INI%
 
 rem ============================================================
 rem  Install the emulator, backing up whatever is there
@@ -725,16 +728,16 @@ set "API_FOUND="
 for /r "%GAME%" %%D in (%API_NAME%) do (
   set "API_FOUND=1"
   if exist "%%~fD.bak" (
-    echo [SKIP] Backup exists for "%%~fD" -- replacing DLL only.
+    echo [跳过] "%%~fD" 已有备份，只替换 DLL。
   ) else (
     copy /y "%%~fD" "%%~fD.bak" >nul
-    echo [OK] Backed up "%%~fD"
+    echo [成功] 已备份 "%%~fD"
   )
   copy /y "%EMU_DLL%" "%%~fD" >nul
   if errorlevel 1 (
-    echo [ERROR] Failed to install "%%~fD" -- is the game running?
+    echo [错误] 安装 "%%~fD" 失败，游戏是否正在运行？
   ) else (
-    echo [OK] Installed UCOnline2 -^> "%%~fD"
+    echo [成功] 已安装 UCOnline2 -^> "%%~fD"
   )
 )
 
@@ -742,9 +745,9 @@ if not defined API_FOUND (
   rem Nothing to replace -- fresh install into the detected primary location.
   copy /y "%EMU_DLL%" "%STEAM_DIR%%API_NAME%" >nul
   if errorlevel 1 (
-    echo [ERROR] Failed to install %API_NAME% to %STEAM_DIR%
+    echo [错误] 无法将 %API_NAME% 安装到 %STEAM_DIR%
   ) else (
-    echo [OK] Installed UCOnline2 %API_NAME% to %STEAM_DIR%
+    echo [成功] 已将 UCOnline2 %API_NAME% 安装到 %STEAM_DIR%
   )
 )
 
@@ -773,9 +776,9 @@ if defined HAS_EOS (
   if defined EOS_PRODUCT (
     call :deploy EOS_custom
   ) else (
-    echo [SKIP] EOS detected but no Epic app given -- EOS_custom NOT deployed.
-    echo        Test the game bare first; if co-op fails on EOS, create a free
-    echo        app at dev.epicgames.com, fill in [EOS], and re-run this script.
+    echo [跳过] 检测到 EOS，但未提供 Epic 应用，不会部署 EOS_custom。
+    echo        请先用纯 Steam 方式测试游戏；如果 EOS 联机失败，请在
+    echo        dev.epicgames.com 创建免费应用，填写 [EOS]，然后重新运行本脚本。
   )
 )
 :skip_other_deploys
@@ -793,46 +796,46 @@ if defined HAS_COHERENCE (
 rem ============================================================
 rem  Summary
 rem ============================================================
-call :stage "4/4  RESULT"
+call :stage "4/4  结果"
 if defined KEYONLY (
-  echo   Done: only the coherence runtime key was processed.
+  echo   完成：仅处理了 coherence 运行时密钥。
   goto :summary_end
 )
 if not defined FLAVOR if not defined HAS_EOS if not defined HAS_PLAYFAB (
-  echo   Plugins:    none needed; test the game with Steam passthrough.
+  echo   插件：      无需插件；可直接用 Steam 透传测试游戏。
 )
 if defined FLAVOR (
-  echo   Photon:     %FLAVOR% plugin installed.
-  if defined HAS_VOICE echo   Voice:      a Photon Voice app is required.
+  echo   Photon:     %FLAVOR% 插件已安装。
+  if defined HAS_VOICE echo   Voice:      需要 Photon Voice 应用。
 )
 if defined HAS_EOS (
   if defined EOS_PRODUCT (
-    echo   EOS:        plugin installed.
+    echo   EOS:        插件已安装。
   ) else (
-    echo   EOS:        skipped ^(no Epic credentials^).
+    echo   EOS:        已跳过（没有 Epic 凭据）。
   )
 )
 if defined HAS_PLAYFAB (
   if defined HAS_COHERENCE (
-    echo   PlayFab:    installed; idle while TitleId is empty.
+    echo   PlayFab:    已安装；TitleId 为空时处于闲置状态。
   ) else (
-    echo   PlayFab:    installed ^(set TitleId if still blank^).
+    echo   PlayFab:    已安装（若仍为空请设置 TitleId）。
   )
 )
 if defined HAS_COHERENCE (
   if defined COH_KEY (
-    echo   coherence:  configured; use one enabled region.
+    echo   coherence:  已配置；请使用一个已启用的区域。
   ) else (
-    echo   coherence:  runtime key still required.
+    echo   coherence:  仍需填写运行时密钥。
   )
 )
 if /i "%GET_STUBBED%"=="true" (
-  echo   SteamStub:   runtime hook enabled.
+  echo   SteamStub:   已启用运行时钩子。
 )
 echo.
 :summary_end
-echo   Config: %INI_DIR%\union-crax.ini
-echo   Log:    %%TEMP%%\uc_online2.log
+echo   配置：%INI_DIR%\union-crax.ini
+echo   日志：%%TEMP%%\uc_online2.log
 echo ============================================================
 goto :end
 
@@ -862,8 +865,8 @@ for /r "%GAME%" %%F in (combined.schema) do (
   if exist "%%~fF" if not defined COMBINED set "COMBINED=%%~fF"
 )
 echo.
-echo   Launching the schema upload tool. It will ask for your Unity project and
-echo   your coherence project id and token; the game's schema is filled in.
+echo   正在启动 schema 上传工具。它会询问你的 Unity 项目和
+echo   coherence 项目 id 与令牌；游戏的 schema 会自动填入。
 echo.
 if defined COMBINED (
   powershell -NoProfile -ExecutionPolicy Bypass -File "%SCHEMA_TOOL%" -CombinedSchemaPath "%COMBINED%"
@@ -872,9 +875,9 @@ if defined COMBINED (
 )
 if errorlevel 1 (
   echo.
-  echo   [WARN] The schema upload did not complete. You can re-run it later:
+  echo   [警告] schema 上传未完成。你可以稍后重新运行：
   echo          tools\coherence_schema\Run-CoherenceSchemaPipeline.bat
-  echo          Without a matching schema the game fails with SchemaNotFound.
+  echo          没有匹配的 schema，游戏会报 SchemaNotFound 失败。
 )
 goto :eof
 
@@ -897,7 +900,7 @@ rem ------------------------------------------------------------
 set "COH_ASSETS="
 if defined DATA if exist "%DATA%\globalgamemanagers.assets" set "COH_ASSETS=%DATA%\globalgamemanagers.assets"
 if not defined COH_ASSETS (
-  echo [SKIP] globalgamemanagers.assets not found -- patch the runtime key by hand.
+  echo [跳过] 未找到 globalgamemanagers.assets，请手动修改运行时密钥。
   goto :eof
 )
 
@@ -925,15 +928,15 @@ set "PS1=%TEMP%\uco2_cohkey.ps1"
 >>"%PS1%" echo   }
 >>"%PS1%" echo   if ($found) { break }
 >>"%PS1%" echo }
->>"%PS1%" echo if (-not $found) { Write-Host '  [SKIP] could not locate the runtime key; patch by hand - see plugins\coherence_universal\README.md'; exit 1 }
->>"%PS1%" echo if ($old -eq $NewKey) { Write-Host '  [OK] already points at your project'; exit 0 }
->>"%PS1%" echo if ($old.Length -ne $NewKey.Length) { Write-Host '  [ERROR] key length differs, refusing'; exit 1 }
+>>"%PS1%" echo if (-not $found) { Write-Host '  [跳过] 找不到运行时密钥；请手动修改，参见 plugins\coherence_universal\README.md'; exit 1 }
+>>"%PS1%" echo if ($old -eq $NewKey) { Write-Host '  [成功] 已指向你的项目'; exit 0 }
+>>"%PS1%" echo if ($old.Length -ne $NewKey.Length) { Write-Host '  [错误] 密钥长度不同，已放弃'; exit 1 }
 >>"%PS1%" echo $bak = $File + '.uco2.bak'
->>"%PS1%" echo if (-not (Test-Path $bak)) { Copy-Item $File $bak; Write-Host ('  [OK] backed up -^> ' + $bak) }
+>>"%PS1%" echo if (-not (Test-Path $bak)) { Copy-Item $File $bak; Write-Host ('  [成功] 已备份 -^> ' + $bak) }
 >>"%PS1%" echo $newB = [Text.Encoding]::ASCII.GetBytes($NewKey)
 >>"%PS1%" echo [Array]::Copy($newB, 0, $bytes, $idx, $newB.Length)
 >>"%PS1%" echo [IO.File]::WriteAllBytes($File, $bytes)
->>"%PS1%" echo Write-Host ('  [OK] runtime key ' + $old + ' -^> ' + $NewKey)
+>>"%PS1%" echo Write-Host ('  [成功] 运行时密钥 ' + $old + ' -^> ' + $NewKey)
 powershell -NoProfile -ExecutionPolicy Bypass -File "%PS1%" "%COH_ASSETS%" "%COH_KEY%"
 del "%PS1%" >nul 2>&1
 goto :eof
@@ -949,14 +952,14 @@ if exist "%SCRIPTDIR%plugins\%P%\relbuild\x64\%P%.dll" set "SRC=%SCRIPTDIR%plugi
 if not defined SRC if exist "%SCRIPTDIR%plugins\%P%.dll" set "SRC=%SCRIPTDIR%plugins\%P%.dll"
 if not defined SRC if exist "%SCRIPTDIR%%P%.dll" set "SRC=%SCRIPTDIR%%P%.dll"
 if not defined SRC (
-  echo [WARN] %P%.dll not found -- build it or drop it beside patch.bat.
+  echo [警告] 未找到 %P%.dll，请构建它或将其放到 patch.bat 旁边。
   goto :eof
 )
 copy /y "%SRC%" "%INI_DIR%\plugins\%P%.dll" >nul
 if errorlevel 1 (
-  echo [ERROR] Failed to copy %P%.dll
+  echo [错误] 复制 %P%.dll 失败
 ) else (
-  echo [OK] Copied %P%.dll to %INI_DIR%\plugins\
+  echo [成功] 已将 %P%.dll 复制到 %INI_DIR%\plugins\
 )
 goto :eof
 
@@ -969,7 +972,7 @@ rem  before Unity or Unreal creates its graphics swapchain.
 rem ------------------------------------------------------------
 :deploy_overlay_proxy
 if not defined OVERLAY_PROXY (
-  echo [SKIP] Early overlay proxy not included in this build.
+  echo [跳过] 此构建未包含覆盖层提前加载代理。
   goto :eof
 )
 
@@ -979,7 +982,7 @@ rem loads normally through the game's steam_api64.dll, so only the optional
 rem early overlay proxy must be skipped for this title.
 if /i "%ENGINE%"=="Unity" if defined GAME_EXE for %%F in ("%GAME_EXE%") do (
   if /i "%%~nxF"=="Phasmophobia.exe" (
-    echo [SKIP] Phasmophobia rejects an extra version.dll; overlay proxy skipped.
+    echo [跳过] Phasmophobia 不接受额外的 version.dll，已跳过覆盖层代理。
     goto :eof
   )
 )
@@ -1000,34 +1003,34 @@ rem is statically imported and loads before OEP. Retire any XINPUT1_3.dll our ol
 rem installs left behind so we never run two proxies at once.
 if /i "%ENGINE%"=="Unreal" call :retire_stale_xinput
 if not defined OVERLAY_TARGET (
-  echo [SKIP] No early overlay proxy rule for %ENGINE% games.
+  echo [跳过] 没有适用于 %ENGINE% 游戏的覆盖层提前加载代理规则。
   goto :eof
 )
 
 if exist "%OVERLAY_TARGET%" (
   fc /b "%OVERLAY_PROXY%" "%OVERLAY_TARGET%" >nul 2>&1
   if not errorlevel 1 (
-    echo [OK] Overlay proxy already installed as %OVERLAY_NAME%.
+    echo [成功] 覆盖层代理已安装为 %OVERLAY_NAME%。
     goto :eof
   )
   if exist "%OVERLAY_TARGET%.uco2.bak" (
-    echo [SKIP] Existing %OVERLAY_NAME% differs and its backup already exists.
-    echo        Refusing to replace it again: %OVERLAY_TARGET%
+    echo [跳过] 现有的 %OVERLAY_NAME% 内容不同，且已有备份。
+    echo        拒绝再次替换：%OVERLAY_TARGET%
     goto :eof
   )
   copy /y "%OVERLAY_TARGET%" "%OVERLAY_TARGET%.uco2.bak" >nul
   if errorlevel 1 (
-    echo [ERROR] Could not back up existing %OVERLAY_NAME%; overlay proxy skipped.
+    echo [错误] 无法备份现有的 %OVERLAY_NAME%，已跳过覆盖层代理。
     goto :eof
   )
-  echo [OK] Backed up existing %OVERLAY_NAME% to %OVERLAY_NAME%.uco2.bak
+  echo [成功] 已将现有的 %OVERLAY_NAME% 备份为 %OVERLAY_NAME%.uco2.bak
 )
 
 copy /y "%OVERLAY_PROXY%" "%OVERLAY_TARGET%" >nul
 if errorlevel 1 (
-  echo [ERROR] Failed to install overlay proxy as %OVERLAY_NAME% -- is the game running?
+  echo [错误] 无法将覆盖层代理安装为 %OVERLAY_NAME%，游戏是否正在运行？
 ) else (
-  echo [OK] Installed early overlay proxy as %OVERLAY_NAME%
+  echo [成功] 已安装覆盖层提前加载代理，文件名为 %OVERLAY_NAME%
   echo      %OVERLAY_TARGET%
 )
 goto :eof
@@ -1052,11 +1055,11 @@ if exist "%STALE_XI%.uco2.bak" (
   copy /y "%STALE_XI%.uco2.bak" "%STALE_XI%" >nul
   if not errorlevel 1 (
     del /q "%STALE_XI%.uco2.bak" >nul
-    echo [OK] Restored original XINPUT1_3.dll ^(superseded by winmm.dll^).
+    echo [成功] 已还原原始 XINPUT1_3.dll（已被 winmm.dll 取代）。
   )
 ) else (
   del /q "%STALE_XI%" >nul
-  echo [OK] Removed stale UCOnline2 XINPUT1_3.dll ^(superseded by winmm.dll^).
+  echo [成功] 已移除过时的 UCOnline2 XINPUT1_3.dll（已被 winmm.dll 取代）。
 )
 goto :eof
 
@@ -1079,9 +1082,9 @@ if exist "%N_DIR%OnlineFix64.dll.uco-disabled" set "COMPET=OnlineFix"
 if not defined COMPET goto :eof
 
 echo.
-echo [WARN] Competing emulator found: %COMPET%
-echo        Folder: %N_DIR%
-echo        Moving it outside the game tree:
+echo [警告] 发现冲突的模拟器：%COMPET%
+echo        文件夹：%N_DIR%
+echo        正在将其移到游戏目录之外：
 echo        %QUARANTINE_DIR%
 
 rem A named proxy is unambiguous and means generic proxies in the same folder
@@ -1110,8 +1113,8 @@ if /i "%COMPET%"=="OnlineFix" if defined OFME_MARKER (
 rem Defender commonly blocks moving the payload itself. Once every loader
 rem above is disabled the remaining DLL is inert, but say so explicitly.
 if exist "%N_DIR%OnlineFix64.dll" (
-  echo [INFO] OnlineFix64.dll remains ^(Windows may block touching it^), but its
-  echo        winmm/dlllist/Launcher load paths have been quarantined.
+  echo [提示] OnlineFix64.dll 仍然存在（Windows 可能阻止改动它），但它的
+  echo        winmm/dlllist/Launcher 加载路径已被隔离。
 )
 
 rem Some fixes use only a generic proxy name. Restrict this fallback to small
@@ -1151,7 +1154,7 @@ set "Q_REL=!Q_REL:\=__!"
 set "Q_TARGET_DIR=%QUARANTINE_DIR%\!Q_REL!"
 if not exist "!Q_TARGET_DIR!\" mkdir "!Q_TARGET_DIR!" >nul 2>&1
 if not exist "!Q_TARGET_DIR!\" (
-  echo [ERROR] Could not create quarantine folder for !Q_NAME!
+  echo [错误] 无法为 !Q_NAME! 创建隔离文件夹
   goto :eof
 )
 
@@ -1166,7 +1169,7 @@ goto :quarantine_find_name
 :quarantine_move
 move /y "%Q_SOURCE_DIR%%Q_NAME%" "!Q_TARGET!" >nul 2>&1
 if errorlevel 1 (
-  echo [ERROR] Could not quarantine !Q_NAME! -- is it in use?
+  echo [错误] 无法隔离 !Q_NAME!，它是否正在被使用？
 ) else (
   echo          - !Q_NAME!
 )
@@ -1197,10 +1200,10 @@ set "STUB_RESULT=%errorlevel%"
 if "%STUB_RESULT%"=="0" (
   set "GET_STUBBED=true"
 ) else if "%STUB_RESULT%"=="2" (
-  echo [WARN] The executable has a .bind section, but its loader signature is
-  echo        unfamiliar. SteamStub was not enabled automatically.
+  echo [警告] 可执行文件含有 .bind 节，但它的加载器签名
+  echo        无法识别，未自动启用 SteamStub。
 ) else if "%STUB_RESULT%"=="3" (
-  echo [WARN] Could not parse the executable for SteamStub detection.
+  echo [警告] 无法解析可执行文件以检测 SteamStub。
 )
 set "UCO_STUB_EXE="
 goto :eof
@@ -1208,4 +1211,5 @@ goto :eof
 :end
 echo.
 pause
+if defined UCO_OLD_CP chcp %UCO_OLD_CP% >nul
 endlocal

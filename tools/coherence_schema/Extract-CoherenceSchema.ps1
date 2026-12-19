@@ -58,7 +58,7 @@ function Fail([string] $m) { throw "[UCO2] $m" }
 
 # --- resolve the assets file --------------------------------------------------
 $GamePath = $GamePath.Trim().Trim('"')
-if (-not (Test-Path -LiteralPath $GamePath)) { Fail "Path not found: $GamePath" }
+if (-not (Test-Path -LiteralPath $GamePath)) { Fail "找不到路径：$GamePath" }
 
 $assets = $null
 if ((Get-Item -LiteralPath $GamePath).PSIsContainer) {
@@ -72,11 +72,11 @@ if ((Get-Item -LiteralPath $GamePath).PSIsContainer) {
                     -File -ErrorAction SilentlyContinue |
                   Select-Object -First 1 -ExpandProperty FullName
     }
-    if (-not $assets) { Fail "No globalgamemanagers.assets found under $GamePath" }
+    if (-not $assets) { Fail "在 $GamePath 下未找到 globalgamemanagers.assets" }
 } else {
     $assets = (Resolve-Path -LiteralPath $GamePath).Path
 }
-Write-Host "[UCO2] assets: $assets"
+Write-Host "[UCO2] 资源文件：$assets"
 
 if ([string]::IsNullOrWhiteSpace($OutputDir)) { $OutputDir = Split-Path -Parent $assets }
 if (-not (Test-Path -LiteralPath $OutputDir)) { New-Item -ItemType Directory -Path $OutputDir -Force | Out-Null }
@@ -143,7 +143,7 @@ foreach ($s in @($toolkit, $gathered)) {
         Fail ("$($s.Name): extracted bytes do not match the stored id " +
               "(got $calc, expected $($s.StoredId)). Refusing to emit a bad schema.")
     }
-    Write-Host ("[UCO2] {0,-16} {1,8:N0} bytes  id {2}  [verified]" -f $s.Name, $s.Text.Length, $calc)
+    Write-Host ("[UCO2] {0,-16} {1,8:N0} 字节  id {2}  [已验证]" -f $s.Name, $s.Text.Length, $calc)
 }
 
 # --- build combined = lf(Toolkit) + "`n" + Gathered ; verify against the game --
@@ -166,15 +166,15 @@ foreach ($m in [regex]::Matches($latin1, '(?<![0-9a-f])[0-9a-f]{40}(?![0-9a-f])'
 }
 
 Write-Host ''
-Write-Host ("[UCO2] combined id = $combinedId")
+Write-Host ("[UCO2] 合并 id = $combinedId")
 if ($clientWants) {
     if ($combinedId -eq $clientWants) {
-        Write-Host "[UCO2] client requests $clientWants -- MATCH. Upload this and the game will find it." -ForegroundColor Green
+        Write-Host "[UCO2] 客户端请求 $clientWants，匹配成功。上传后游戏即可找到它。" -ForegroundColor Green
     } else {
         Write-Warning "[UCO2] client requests $clientWants but our combined is $combinedId. Do NOT upload blindly -- the schema set/order may differ for this game."
     }
 } else {
-    Write-Host "[UCO2] (no baked combined id found to cross-check; the per-schema ids above are still verified)"
+    Write-Host "[UCO2] （未找到内置的合并 id 供交叉核对；上方的各个 schema id 仍已验证）"
 }
 
 # --- write outputs ------------------------------------------------------------
@@ -186,12 +186,12 @@ $gatheredPath = Join-Path $OutputDir 'Gathered.schema'
 [System.IO.File]::WriteAllBytes($gatheredPath, (ToLf $gathered.Text))
 
 Write-Host ''
-Write-Host "[UCO2] wrote:"
+Write-Host "[UCO2] 已写入："
 Write-Host "         $combinedPath"
 Write-Host "         $toolkitPath"
 Write-Host "         $gatheredPath"
 Write-Host ''
-Write-Host "Next, upload it with your own project:"
+Write-Host "接下来，用它上传到你自己的项目："
 Write-Host "  .\Invoke-CoherenceSchemaPipeline.ps1 -ProjectPath <unity project> ``"
 Write-Host "      -CombinedSchemaPath `"$combinedPath`" ``"
 Write-Host "      -ToolkitSchemaPath  `"$toolkitPath`""

@@ -33,13 +33,13 @@ public static class Uco2CoherenceSchemaPipeline
             var bake = Environment.GetEnvironmentVariable("UCO2_COHERENCE_BAKE") == "1";
 
             if (!File.Exists(schemaPath))
-                throw new FileNotFoundException("Gathered.schema was not found", schemaPath);
+                throw new FileNotFoundException("未找到 Gathered.schema", schemaPath);
 
             Log("SCHEMA path=" + schemaPath);
             var initialSha1 = Sha1(File.ReadAllBytes(schemaPath));
             Log("SCHEMA sha1=" + initialSha1);
             if (!string.Equals(initialSha1, expectedSha1, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException("Gathered.schema changed after PowerShell validated it.");
+                throw new InvalidDataException("Gathered.schema 在 PowerShell 校验后发生了变化。");
 
             if (bake)
             {
@@ -58,7 +58,7 @@ public static class Uco2CoherenceSchemaPipeline
 
             var actualSha1 = Sha1(File.ReadAllBytes(schemaPath));
             if (!string.Equals(actualSha1, expectedSha1, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException("Gathered.schema changed inside Unity; its SHA-1 no longer matches the validated input.");
+                throw new InvalidDataException("Gathered.schema 在 Unity 内发生了变化，其 SHA-1 与已校验的输入不再匹配。");
 
             Log("UPLOAD begin project=" + projectId);
             UploadSchema(projectId, projectToken, organizationId, projectName);
@@ -70,7 +70,7 @@ public static class Uco2CoherenceSchemaPipeline
         {
             var error = ex is TargetInvocationException tie && tie.InnerException != null ? tie.InnerException : ex;
             Log("FAILURE " + error);
-            Debug.LogError("[UCO2] Coherence schema pipeline failed: " + error);
+            Debug.LogError("[UCO2] coherence schema 流程失败：" + error);
             EditorApplication.Exit(1);
         }
     }
@@ -111,12 +111,12 @@ public static class Uco2CoherenceSchemaPipeline
     private static void ConfigureLegacyRuntimeSettings(string projectId, string organizationId, string projectName)
     {
         if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("COHERENCE_PORTAL_TOKEN")))
-            throw new InvalidOperationException("COHERENCE_PORTAL_TOKEN is required by the SDK 1.x upload API.");
+            throw new InvalidOperationException("SDK 1.x 上传 API 需要 COHERENCE_PORTAL_TOKEN。");
 
         if (string.IsNullOrWhiteSpace(organizationId))
             throw new InvalidOperationException(
-                "This SDK only exposes the 1.x upload API, which needs an organization ID. " +
-                "Re-run with -OrganizationId (dashboard > organization settings).");
+                "此 SDK 仅提供 1.x 上传 API，需要组织 ID。" +
+                "请带上 -OrganizationId 重新运行（dashboard > organization settings）。");
 
         var runtimeType = FindType("Coherence.RuntimeSettings");
         var instanceProperty = FindPropertyInHierarchy(runtimeType, "InstanceUnsafe", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
@@ -162,7 +162,7 @@ public static class Uco2CoherenceSchemaPipeline
         var type = AppDomain.CurrentDomain.GetAssemblies()
             .Select(a => a.GetType(typeName, false))
             .FirstOrDefault(t => t != null);
-        if (type == null) throw new TypeLoadException("Required Coherence editor type was not loaded: " + typeName);
+        if (type == null) throw new TypeLoadException("未加载所需的 coherence 编辑器类型：" + typeName);
         return type;
     }
 
@@ -222,7 +222,7 @@ public static class Uco2CoherenceSchemaPipeline
     private static void EnsureSuccess(object result, MethodInfo method)
     {
         if (method.ReturnType == typeof(bool) && result is bool succeeded && !succeeded)
-            throw new InvalidOperationException(method.DeclaringType.FullName + "." + method.Name + " returned false.");
+            throw new InvalidOperationException(method.DeclaringType.FullName + "." + method.Name + " 返回了 false。");
     }
 
     private static bool ParametersMatch(ParameterInfo[] parameters, object[] arguments)
@@ -238,7 +238,7 @@ public static class Uco2CoherenceSchemaPipeline
     private static string RequiredEnvironment(string name)
     {
         var value = Environment.GetEnvironmentVariable(name);
-        if (string.IsNullOrWhiteSpace(value)) throw new InvalidOperationException("Missing environment variable " + name);
+        if (string.IsNullOrWhiteSpace(value)) throw new InvalidOperationException("缺少环境变量 " + name);
         return value;
     }
 
